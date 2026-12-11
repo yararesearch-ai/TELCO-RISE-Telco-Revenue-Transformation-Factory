@@ -1,0 +1,101 @@
+{
+  "estate_name": "EuroConnect Telecom — Synthetic Salesforce CPQ Estate",
+  "records": [
+    {
+      "Id": "01tEC0000001001",
+      "ProductCode": "EC-DIA-BASE",
+      "Name": "EuroConnect Dedicated Internet Access (DIA)",
+      "Family": "Enterprise Connectivity",
+      "IsActive": true,
+      "SBQQ__SubscriptionPricing__c": "Fixed Price",
+      "SBQQ__SubscriptionTerm__c": 12,
+      "SBQQ__ChargeType__c": "Recurring",
+      "SBQQ__BillingFrequency__c": "Monthly",
+      "ListPrice": 1200.00
+    },
+    {
+      "Id": "01tEC0000001002",
+      "ProductCode": "EC-CPE-RTR",
+      "Name": "Managed Enterprise Edge Router",
+      "Family": "Enterprise Connectivity",
+      "IsActive": true,
+      "SBQQ__SubscriptionPricing__c": "Fixed Price",
+      "SBQQ__SubscriptionTerm__c": 12,
+      "SBQQ__ChargeType__c": "Recurring",
+      "SBQQ__BillingFrequency__c": "Monthly",
+      "ListPrice": 180.00
+    },
+    {
+      "Id": "01tEC0000001003",
+      "ProductCode": "EC-SEC-DDOS",
+      "Name": "Volumetric DDoS Mitigation Shield",
+      "Family": "Enterprise Connectivity",
+      "IsActive": true,
+      "SBQQ__SubscriptionPricing__c": "Fixed Price",
+      "SBQQ__SubscriptionTerm__c": 12,
+      "SBQQ__ChargeType__c": "Recurring",
+      "SBQQ__BillingFrequency__c": "Monthly",
+      "ListPrice": 250.00
+    },
+    {
+      "Id": "01tEC0000001004",
+      "ProductCode": "EC-NET-STATICIP",
+      "Name": "Static IPv4 /29 Subnet Block",
+      "Family": "Enterprise Connectivity",
+      "IsActive": true,
+      "SBQQ__SubscriptionPricing__c": "Fixed Price",
+      "SBQQ__SubscriptionTerm__c": 12,
+      "SBQQ__ChargeType__c": "Recurring",
+      "SBQQ__BillingFrequency__c": "Monthly",
+      "ListPrice": 45.00
+    },
+    {
+      "Id": "01tEC0000001005",
+      "ProductCode": "EC-SLA-GOLD",
+      "Name": "Gold 99.99% Availability SLA",
+      "Family": "Enterprise Connectivity",
+      "IsActive": true,
+      "SBQQ__SubscriptionPricing__c": "Percent Of Total",
+      "SBQQ__SubscriptionTerm__c": 12,
+      "SBQQ__ChargeType__c": "Recurring",
+      "SBQQ__BillingFrequency__c": "Monthly",
+      "ListPrice": 150.00
+    },
+    {
+      "Id": "01tEC0000001006",
+      "ProductCode": "EC-NRC-INSTALL",
+      "Name": "Fiber Access Site Installation & Activation",
+      "Family": "Enterprise Connectivity",
+      "IsActive": true,
+      "SBQQ__SubscriptionPricing__c": null,
+      "SBQQ__SubscriptionTerm__c": null,
+      "SBQQ__ChargeType__c": "One-Time",
+      "SBQQ__BillingFrequency__c": null,
+      "ListPrice": 1500.00
+    },
+    {
+      "Id": "01tEC0000001007",
+      "ProductCode": "EC-LEGACY-ISDN",
+      "Name": "Legacy ISDN PRI Voice Trunk",
+      "Family": "Enterprise Connectivity",
+      "IsActive": false,
+      "SBQQ__SubscriptionPricing__c": "Fixed Price",
+      "SBQQ__SubscriptionTerm__c": 12,
+      "SBQQ__ChargeType__c": "Recurring",
+      "SBQQ__BillingFrequency__c": "Monthly",
+      "ListPrice": 420.00
+    },
+    {
+      "Id": "01tEC0000002001",
+      "ProductCode": "EC-SDWAN-BASE",
+      "Name": "EuroConnect Managed SD-WAN Overlay",
+      "Family": "SD-WAN & SASE",
+      "IsActive": true,
+      "SBQQ__SubscriptionPricing__c": "Fixed Price",
+      "SBQQ__SubscriptionTerm__c": 12,
+      "SBQQ__ChargeType__c": "Recurring",
+      "SBQQ__BillingFrequency__c": "Monthly",
+      "ListPrice": 520.00
+    }
+  ]
+}

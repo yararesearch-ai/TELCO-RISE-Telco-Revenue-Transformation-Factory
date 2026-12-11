@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "telco-rise"
+version = "0.1.0"
+description = "TELCO RISE — AI-led Salesforce CPQ to Revenue Cloud transformation factory"
+readme = "docs/TELCO_RISE_Revenue_Cloud_Transformation_Blueprint.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.133",
+    "mcp>=1.26",
+    "networkx>=3.3",
+    "pydantic>=2.10",
+    "rich>=13.9",
+    "typer>=0.15",
+    "uvicorn>=0.41",
+]
+
+[project.scripts]
+rise = "telco_rise.cli.app:main"
+rise-mcp = "telco_rise.mcp_server:main"
+rise-api = "telco_rise.api.app:main"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28",
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

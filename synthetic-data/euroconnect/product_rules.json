@@ -1,0 +1,34 @@
+{
+  "records": [
+    {
+      "Id": "a0PEC0000001001",
+      "Name": "DIA High-Bandwidth Requires Gold SLA",
+      "SBQQ__Type__c": "Selection",
+      "SBQQ__Active__c": true,
+      "SBQQ__EvaluationEvent__c": "Always",
+      "SBQQ__ErrorMessage__c": null,
+      "target_skus": ["EC-DIA-BASE", "EC-SLA-GOLD"],
+      "condition_summary": "When Bandwidth_Mbps__c >= 1000, auto-select EC-SLA-GOLD."
+    },
+    {
+      "Id": "a0PEC0000001002",
+      "Name": "DDoS Shield Requires Managed Router",
+      "SBQQ__Type__c": "Validation",
+      "SBQQ__Active__c": true,
+      "SBQQ__EvaluationEvent__c": "Save",
+      "SBQQ__ErrorMessage__c": "Managed Edge Router is mandatory when DDoS Mitigation is selected.",
+      "target_skus": ["EC-SEC-DDOS", "EC-CPE-RTR"],
+      "condition_summary": "EC-SEC-DDOS requires EC-CPE-RTR in the same bundle."
+    },
+    {
+      "Id": "a0PEC0000001003",
+      "Name": "Block Legacy ISDN on New DIA Quotes",
+      "SBQQ__Type__c": "Validation",
+      "SBQQ__Active__c": false,
+      "SBQQ__EvaluationEvent__c": "Save",
+      "SBQQ__ErrorMessage__c": "Legacy ISDN cannot be sold with DIA.",
+      "target_skus": ["EC-DIA-BASE", "EC-LEGACY-ISDN"],
+      "condition_summary": "Retired validation rule for deprecated ISDN SKU."
+    }
+  ]
+}

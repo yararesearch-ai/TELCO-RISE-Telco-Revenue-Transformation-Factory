@@ -1,0 +1,16 @@
+{
+  "records": [
+    {
+      "Id": "a0DEC0000001001",
+      "Name": "Multi-Site Enterprise Connectivity Volume Schedule",
+      "SBQQ__Type__c": "Slab",
+      "SBQQ__DiscountUnit__c": "Percent",
+      "target_skus": ["EC-DIA-BASE", "EC-CPE-RTR"],
+      "tiers": [
+        {"Name": "1-4 Sites", "LowerBound": 1, "UpperBound": 5, "Discount": 0},
+        {"Name": "5-19 Sites", "LowerBound": 5, "UpperBound": 20, "Discount": 12},
+        {"Name": "20+ Sites", "LowerBound": 20, "UpperBound": null, "Discount": 22}
+      ]
+    }
+  ]
+}

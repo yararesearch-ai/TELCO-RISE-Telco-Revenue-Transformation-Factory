@@ -1,0 +1,80 @@
+{
+  "features": [
+    {
+      "Id": "a0FEC0000001001",
+      "Name": "Access Hardware & CPE",
+      "SBQQ__ConfiguredSKU__c": "EC-DIA-BASE",
+      "SBQQ__MinOptionCount__c": 0,
+      "SBQQ__MaxOptionCount__c": 2,
+      "SBQQ__Number__c": 10
+    },
+    {
+      "Id": "a0FEC0000001002",
+      "Name": "Security & IP Services",
+      "SBQQ__ConfiguredSKU__c": "EC-DIA-BASE",
+      "SBQQ__MinOptionCount__c": 0,
+      "SBQQ__MaxOptionCount__c": 3,
+      "SBQQ__Number__c": 20
+    },
+    {
+      "Id": "a0FEC0000001003",
+      "Name": "SLA & Delivery",
+      "SBQQ__ConfiguredSKU__c": "EC-DIA-BASE",
+      "SBQQ__MinOptionCount__c": 1,
+      "SBQQ__MaxOptionCount__c": 2,
+      "SBQQ__Number__c": 30
+    }
+  ],
+  "options": [
+    {
+      "Id": "a0OEC0000001001",
+      "Name": "OPT-CPE-RTR",
+      "SBQQ__ConfiguredSKU__c": "EC-DIA-BASE",
+      "SBQQ__OptionalSKU__c": "EC-CPE-RTR",
+      "SBQQ__Feature__c": "a0FEC0000001001",
+      "SBQQ__Selected__c": true,
+      "SBQQ__Required__c": false,
+      "SBQQ__Quantity__c": 1
+    },
+    {
+      "Id": "a0OEC0000001002",
+      "Name": "OPT-SEC-DDOS",
+      "SBQQ__ConfiguredSKU__c": "EC-DIA-BASE",
+      "SBQQ__OptionalSKU__c": "EC-SEC-DDOS",
+      "SBQQ__Feature__c": "a0FEC0000001002",
+      "SBQQ__Selected__c": false,
+      "SBQQ__Required__c": false,
+      "SBQQ__Quantity__c": 1
+    },
+    {
+      "Id": "a0OEC0000001003",
+      "Name": "OPT-NET-STATICIP",
+      "SBQQ__ConfiguredSKU__c": "EC-DIA-BASE",
+      "SBQQ__OptionalSKU__c": "EC-NET-STATICIP",
+      "SBQQ__Feature__c": "a0FEC0000001002",
+      "SBQQ__Selected__c": true,
+      "SBQQ__Required__c": false,
+      "SBQQ__Quantity__c": 1
+    },
+    {
+      "Id": "a0OEC0000001004",
+      "Name": "OPT-SLA-GOLD",
+      "SBQQ__ConfiguredSKU__c": "EC-DIA-BASE",
+      "SBQQ__OptionalSKU__c": "EC-SLA-GOLD",
+      "SBQQ__Feature__c": "a0FEC0000001003",
+      "SBQQ__Selected__c": false,
+      "SBQQ__Required__c": false,
+      "SBQQ__Quantity__c": 1
+    },
+    {
+      "Id": "a0OEC0000001005",
+      "Name": "OPT-NRC-INSTALL",
+      "SBQQ__ConfiguredSKU__c": "EC-DIA-BASE",
+      "SBQQ__OptionalSKU__c": "EC-NRC-INSTALL",
+      "SBQQ__Feature__c": "a0FEC0000001003",
+      "SBQQ__Selected__c": true,
+      "SBQQ__Required__c": true,
+      "SBQQ__Quantity__c": 1
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+"""Core Pydantic v2 contracts for TELCO RISE."""
+
+from telco_rise.schemas.equivalence import (
+    EquivalenceReport,
+    EquivalenceStatus,
+    ExternalServiceStubs,
+    LineCalculation,
+    LineDiff,
+    QuoteCalculationSnapshot,
+    QuoteEngine,
+    QuoteScenario,
+    ScenarioLine,
+)
+from telco_rise.schemas.estate_graph import (
+    Disposition,
+    EdgeRelation,
+    EstateCluster,
+    EstateEdge,
+    EstateGraph,
+    EstateNode,
+    EstateSummary,
+    NodeKind,
+)
+from telco_rise.schemas.registry import (
+    MigrationState,
+    RegistryAuditEntry,
+    RegistryRecord,
+)
+from telco_rise.schemas.telco_ir import (
+    AttributeIR,
+    AutomationTier,
+    CommercialRole,
+    ConstraintIR,
+    ConstraintType,
+    OfferComponentIR,
+    PricingRuleIR,
+    SellingModelIR,
+    SellingModelType,
+    TelcoOfferIR,
+)
+
+__all__ = [
+    "AttributeIR",
+    "AutomationTier",
+    "CommercialRole",
+    "ConstraintIR",
+    "ConstraintType",
+    "Disposition",
+    "EdgeRelation",
+    "EquivalenceReport",
+    "EquivalenceStatus",
+    "EstateCluster",
+    "EstateEdge",
+    "EstateGraph",
+    "EstateNode",
+    "EstateSummary",
+    "ExternalServiceStubs",
+    "LineCalculation",
+    "LineDiff",
+    "MigrationState",
+    "NodeKind",
+    "OfferComponentIR",
+    "PricingRuleIR",
+    "QuoteCalculationSnapshot",
+    "QuoteEngine",
+    "QuoteScenario",
+    "RegistryAuditEntry",
+    "RegistryRecord",
+    "ScenarioLine",
+    "SellingModelIR",
+    "SellingModelType",
+    "TelcoOfferIR",
+]

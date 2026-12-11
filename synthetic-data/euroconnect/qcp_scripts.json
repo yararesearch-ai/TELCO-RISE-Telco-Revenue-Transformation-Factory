@@ -1,0 +1,11 @@
+{
+  "records": [
+    {
+      "Id": "a0QEC0000001001",
+      "Name": "EuroConnectQCP",
+      "SBQQ__QuoteFields__c": ["Site_Count__c", "SBQQ__SubscriptionTerm__c", "Account_Tier__c"],
+      "SBQQ__QuoteLineFields__c": ["SBQQ__ProductCode__c", "Site_Distance_Km__c", "SBQQ__NetPrice__c", "SBQQ__CustomerPrice__c"],
+      "code": "export function onAfterCalculate(quote, lines, conn) {\n  const term = quote.record['SBQQ__SubscriptionTerm__c'] || 12;\n  lines.forEach(line => {\n    const code = line.record['SBQQ__ProductCode__c'];\n    const distanceKm = line.record['Site_Distance_Km__c'] || 0;\n    if (code === 'EC-NRC-INSTALL' && distanceKm > 10) {\n      const surcharge = (distanceKm - 10) * 85;\n      line.record['SBQQ__NetPrice__c'] = (line.record['SBQQ__NetPrice__c'] || 0) + surcharge;\n    }\n    if (code === 'EC-DIA-BASE' && term >= 36 && quote.record['Account_Tier__c'] === 'Strategic') {\n      const floor = 850;\n      if (line.record['SBQQ__NetPrice__c'] < floor) {\n        line.record['SBQQ__NetPrice__c'] = floor;\n      }\n    }\n  });\n  return Promise.resolve();\n}\n"
+    }
+  ]
+}

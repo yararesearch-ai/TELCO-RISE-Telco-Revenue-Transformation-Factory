@@ -1,0 +1,31 @@
+{
+  "repository": "https://github.com/SalesforceLabs/revenue-cloud-foundations",
+  "license": "Apache-2.0",
+  "pinned_commit_sha": null,
+  "pin_status": "verified_structure_offline_pending_sha_lock",
+  "verified_components": {
+    "skills": [
+      ".cursor/skills/",
+      ".claude/skill-manifest.yml"
+    ],
+    "automation": [
+      "cumulusci.yml",
+      "orgs/*.json"
+    ],
+    "toolkits": [
+      "scripts/expression_sets/",
+      "scripts/decision_tables/"
+    ],
+    "datasets": [
+      "datasets/qb-pcm"
+    ]
+  },
+  "required_target_org_features": [
+    "RevenueLifecycleManagement",
+    "ProductCatalogManagement",
+    "SalesforcePricing",
+    "ContextService",
+    "DynamicRevenueOrchestrator"
+  ],
+  "refresh_command": "git ls-remote https://github.com/SalesforceLabs/revenue-cloud-foundations.git HEAD"
+}

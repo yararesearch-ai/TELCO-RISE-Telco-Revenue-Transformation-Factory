@@ -1,0 +1,56 @@
+{
+  "price_rules": [
+    {
+      "Id": "a0REC0000001001",
+      "Name": "DIA Bandwidth Tier Lookup Pricing",
+      "SBQQ__Active__c": true,
+      "SBQQ__EvaluationEvent__c": "On Calculate",
+      "SBQQ__EvaluationOrder__c": 10,
+      "target_skus": ["EC-DIA-BASE"],
+      "lookup_query_ids": ["a0LEC0000001001"],
+      "condition_count": 2,
+      "action_count": 1,
+      "logic_summary": "Sets EC-DIA-BASE List Unit Price from Bandwidth_Mbps__c and Region_Zone__c matrix."
+    },
+    {
+      "Id": "a0REC0000001002",
+      "Name": "36-Month Term Installation Waiver",
+      "SBQQ__Active__c": true,
+      "SBQQ__EvaluationEvent__c": "After Calculate",
+      "SBQQ__EvaluationOrder__c": 20,
+      "target_skus": ["EC-NRC-INSTALL"],
+      "lookup_query_ids": [],
+      "condition_count": 2,
+      "action_count": 1,
+      "logic_summary": "Sets 100% NRC discount on EC-NRC-INSTALL when SubscriptionTerm >= 36 and Site_Count__c >= 5."
+    },
+    {
+      "Id": "a0REC0000001003",
+      "Name": "SD-WAN Regional Uplift",
+      "SBQQ__Active__c": true,
+      "SBQQ__EvaluationEvent__c": "On Calculate",
+      "SBQQ__EvaluationOrder__c": 30,
+      "target_skus": ["EC-SDWAN-BASE"],
+      "lookup_query_ids": ["a0LEC0000001002"],
+      "condition_count": 1,
+      "action_count": 1,
+      "logic_summary": "Applies regional uplift multiplier for SD-WAN deployments outside Tier-1 metros."
+    }
+  ],
+  "lookup_queries": [
+    {
+      "Id": "a0LEC0000001001",
+      "Name": "DIA_Bandwidth_Region_Matrix__c",
+      "SBQQ__LookupObject__c": "Bandwidth_Rate_Card__c",
+      "matched_fields": ["Bandwidth_Mbps__c", "Region_Zone__c"],
+      "row_count": 48
+    },
+    {
+      "Id": "a0LEC0000001002",
+      "Name": "SDWAN_Regional_Uplift__c",
+      "SBQQ__LookupObject__c": "Regional_Uplift_Table__c",
+      "matched_fields": ["Region_Zone__c"],
+      "row_count": 12
+    }
+  ]
+}

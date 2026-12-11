@@ -1,0 +1,50 @@
+{
+  "apex_classes": [
+    {
+      "Id": "01pEC0000001001",
+      "Name": "EuroConnectPricingHook",
+      "ApiVersion": 61.0,
+      "LinesOfCode": 145,
+      "referenced_skus": ["EC-DIA-BASE", "EC-SEC-DDOS"],
+      "referenced_integrations": ["OSS_Network_Feasibility_Check"],
+      "body_summary": "Invokes feasibility check before finalising multi-site DIA quote margin floor."
+    },
+    {
+      "Id": "01pEC0000001002",
+      "Name": "LegacyIsdnOrderSync",
+      "ApiVersion": 48.0,
+      "LinesOfCode": 92,
+      "referenced_skus": ["EC-LEGACY-ISDN"],
+      "referenced_integrations": [],
+      "body_summary": "Deprecated trigger helper for legacy ISDN provisioning."
+    }
+  ],
+  "flows": [
+    {
+      "Id": "301EC0000001001",
+      "Name": "Quote_Approval_Discount_Threshold",
+      "ProcessType": "Flow",
+      "Active": true,
+      "referenced_skus": ["EC-DIA-BASE", "EC-SDWAN-BASE"],
+      "summary": "Routes quotes with >25% effective discount to VP Commercial approval."
+    }
+  ],
+  "integrations": [
+    {
+      "Id": "INT-EC-001",
+      "Name": "OSS_Network_Feasibility_Check",
+      "Protocol": "REST / TM Forum TMF645",
+      "Direction": "Outbound",
+      "CoexistenceCritical": true,
+      "summary": "Real-time fiber availability & distance-to-pop lookup during quoting."
+    },
+    {
+      "Id": "INT-EC-002",
+      "Name": "MuleSoft_SAP_Billing_Sync",
+      "Protocol": "MuleSoft / Platform Event",
+      "Direction": "Outbound",
+      "CoexistenceCritical": true,
+      "summary": "Publishes activated commercial orders and billing schedules to SAP."
+    }
+  ]
+}

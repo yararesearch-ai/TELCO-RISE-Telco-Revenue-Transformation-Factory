@@ -1,0 +1,82 @@
+{
+  "scenarios": [
+    {
+      "scenario_id": "EC-SCEN-001",
+      "name": "Single-Site 1Gbps DIA + Managed Router + Gold SLA (12m)",
+      "customer_segment": "Enterprise",
+      "currency": "EUR",
+      "term_months": 12,
+      "site_count": 1,
+      "stubbed_external_services": {
+        "tax_rate_pct": "19.0",
+        "fx_rate": "1.0",
+        "credit_approved": true
+      },
+      "lines": [
+        {
+          "sku": "EC-DIA-BASE",
+          "quantity": "1",
+          "selected_attributes": {"Bandwidth_Mbps__c": "1000", "Region_Zone__c": "DE-Metro"},
+          "requested_discount_pct": "0"
+        },
+        {
+          "sku": "EC-CPE-RTR",
+          "quantity": "1",
+          "selected_attributes": {},
+          "requested_discount_pct": "0"
+        },
+        {
+          "sku": "EC-SLA-GOLD",
+          "quantity": "1",
+          "selected_attributes": {},
+          "requested_discount_pct": "0"
+        },
+        {
+          "sku": "EC-NRC-INSTALL",
+          "quantity": "1",
+          "selected_attributes": {"Site_Distance_Km__c": "15"},
+          "requested_discount_pct": "0"
+        }
+      ]
+    },
+    {
+      "scenario_id": "EC-SCEN-002",
+      "name": "Multi-Site 10-Location DIA + DDoS + 36m Install Waiver",
+      "customer_segment": "Strategic",
+      "currency": "EUR",
+      "term_months": 36,
+      "site_count": 10,
+      "stubbed_external_services": {
+        "tax_rate_pct": "19.0",
+        "fx_rate": "1.0",
+        "credit_approved": true
+      },
+      "lines": [
+        {
+          "sku": "EC-DIA-BASE",
+          "quantity": "10",
+          "selected_attributes": {"Bandwidth_Mbps__c": "1000", "Region_Zone__c": "EU-Core"},
+          "requested_discount_pct": "12"
+        },
+        {
+          "sku": "EC-CPE-RTR",
+          "quantity": "10",
+          "selected_attributes": {},
+          "requested_discount_pct": "12"
+        },
+        {
+          "sku": "EC-SEC-DDOS",
+          "quantity": "10",
+          "selected_attributes": {},
+          "requested_discount_pct": "0"
+        },
+        {
+          "sku": "EC-NRC-INSTALL",
+          "quantity": "10",
+          "selected_attributes": {"Site_Distance_Km__c": "8"},
+          "requested_discount_pct": "0"
+        }
+      ]
+    }
+  ]
+}
