@@ -82,9 +82,31 @@ def test_playwright_control_tower_end_to_end(
             scen1_row.get_by_text("matched").wait_for()
             page.get_by_text("33-Scenario Telecom Library").wait_for()
 
-            # Verify Agent Workforce tab renders 11-agent LangGraph pipeline
+            # Verify Agent Workforce tab renders 11-agent LangGraph pipeline & Live Traces
             page.get_by_role("button", name="10. Agent Workforce").click()
             page.get_by_text("11-Agent LangGraph Workforce").wait_for()
+            page.get_by_text("Live Execution Traces & Audit Events").wait_for()
+
+            # Verify Executive workspace mode switches navigation focus cleanly
+            page.get_by_role("button", name="Executive").click()
+            page.get_by_role("button", name="1. Business Value & ROI").wait_for()
+            page.get_by_role("button", name="About TELCO RISE").wait_for()
+            page.get_by_role("button", name="All").click()
+
+            # Verify bottom About TELCO RISE screen fits 1280x720 desktop with zero scroll
+            page.set_viewport_size({"width": 1280, "height": 720})
+            page.get_by_role("button", name="About TELCO RISE").click()
+            page.get_by_text(
+                "TELCO RISE: Open AI-Led Telecom Revenue Transformation Factory"
+            ).wait_for()
+            page.get_by_text("NaaS, CAMARA & Agentforce").wait_for()
+            no_scroll = page.evaluate(
+                "() => document.documentElement.scrollHeight "
+                "<= document.documentElement.clientHeight"
+            )
+            assert no_scroll, (
+                "About TELCO RISE screen must fit desktop viewport without scrolling"
+            )
 
             assert errors == []
             browser.close()

@@ -23,6 +23,7 @@ class MigrationState(StrEnum):
 class RegistryRecord(BaseModel):
     """Tracked migration state for a single discovered or mapped component."""
 
+    tenant_id: str = "default"
     entity_id: str
     source_id: str
     entity_kind: str
@@ -41,6 +42,7 @@ class RegistryAuditEntry(BaseModel):
     """Immutable audit trail entry for a state transition."""
 
     id: int | None = None
+    tenant_id: str = "default"
     entity_id: str
     from_state: MigrationState | None = None
     to_state: MigrationState

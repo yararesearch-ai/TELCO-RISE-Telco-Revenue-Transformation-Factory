@@ -13,8 +13,12 @@ from sqlalchemy import (
     String,
     Table,
     Text,
+    and_,
     create_engine,
+    inspect,
+    or_,
     select,
+    text,
 )
 from sqlalchemy.engine import Engine
 
@@ -40,6 +44,7 @@ _metadata = MetaData()
 _entities_table = Table(
     "registry_entities",
     _metadata,
+    Column("tenant_id", String(128), primary_key=True, default="default"),
     Column("entity_id", String(255), primary_key=True),
     Column("source_id", String(255), nullable=False),
     Column("entity_kind", String(64), nullable=False),
@@ -58,6 +63,7 @@ _audit_table = Table(
     "registry_audit_log",
     _metadata,
     Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("tenant_id", String(128), nullable=False, default="default"),
     Column("entity_id", String(255), nullable=False),
     Column("from_state", String(64), nullable=True),
     Column("to_state", String(64), nullable=False),
@@ -68,14 +74,16 @@ _audit_table = Table(
 
 
 class MigrationRegistry:
-    """Persistent store for entity migration states (SQLite default, Postgres-ready)."""
+    """Tenant-isolated persistent store for entity migration states (SQLite / Postgres)."""
 
     def __init__(
         self,
         db_path: Path = DEFAULT_REGISTRY_PATH,
         database_url: str | None = None,
+        tenant_id: str | None = None,
     ) -> None:
         self.db_path = db_path
+        self.tenant_id = tenant_id or os.environ.get("RISE_TENANT_ID", "default")
         url = database_url or os.environ.get("RISE_DATABASE_URL")
         if not url:
             self.db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -83,9 +91,25 @@ class MigrationRegistry:
         self.database_url = url
         self.engine: Engine = create_engine(url, future=True)
         _metadata.create_all(self.engine)
+        self._ensure_tenant_columns()
+
+    def _ensure_tenant_columns(self) -> None:
+        insp = inspect(self.engine)
+        for tbl in ("registry_entities", "registry_audit_log"):
+            if insp.has_table(tbl):
+                cols = {c["name"] for c in insp.get_columns(tbl)}
+                if "tenant_id" not in cols:  # pragma: no cover
+                    with self.engine.begin() as conn:
+                        conn.execute(
+                            text(
+                                f"ALTER TABLE {tbl} "
+                                "ADD COLUMN tenant_id VARCHAR(128) NOT NULL DEFAULT 'default'"
+                            )
+                        )
 
     def _row_to_record(self, row: object) -> RegistryRecord:
         return RegistryRecord(
+            tenant_id=getattr(row, "tenant_id", self.tenant_id),
             entity_id=row.entity_id,  # type: ignore[attr-defined]
             source_id=row.source_id,  # type: ignore[attr-defined]
             entity_kind=row.entity_kind,  # type: ignore[attr-defined]
@@ -105,7 +129,7 @@ class MigrationRegistry:
         graph: EstateGraph,
         actor: str = "rise-discover",
     ) -> list[RegistryRecord]:
-        """Upsert discovered estate nodes into the registry, preserving approvals."""
+        """Upsert discovered estate nodes scoped to `self.tenant_id`, preserving approvals."""
         now = datetime.now(UTC)
         with self.engine.begin() as conn:
             for node in graph.nodes:
@@ -117,13 +141,17 @@ class MigrationRegistry:
                 )
                 existing = conn.execute(
                     select(_entities_table.c.state).where(
-                        _entities_table.c.entity_id == node.id
+                        and_(
+                            _entities_table.c.tenant_id == self.tenant_id,
+                            _entities_table.c.entity_id == node.id,
+                        )
                     )
                 ).first()
 
                 if existing is None:
                     conn.execute(
                         _entities_table.insert().values(
+                            tenant_id=self.tenant_id,
                             entity_id=node.id,
                             source_id=node.source_id,
                             entity_kind=node.kind.value,
@@ -138,6 +166,7 @@ class MigrationRegistry:
                     )
                     conn.execute(
                         _audit_table.insert().values(
+                            tenant_id=self.tenant_id,
                             entity_id=node.id,
                             from_state=None,
                             to_state=target_state,
@@ -153,7 +182,12 @@ class MigrationRegistry:
                     )
                     conn.execute(
                         _entities_table.update()
-                        .where(_entities_table.c.entity_id == node.id)
+                        .where(
+                            and_(
+                                _entities_table.c.tenant_id == self.tenant_id,
+                                _entities_table.c.entity_id == node.id,
+                            )
+                        )
                         .values(
                             name=node.name,
                             target_capability=node.target_rc_capability,
@@ -177,17 +211,26 @@ class MigrationRegistry:
                 product_entity_id = f"product:{offer.sku}"
                 row = conn.execute(
                     select(_entities_table.c.state).where(
-                        _entities_table.c.entity_id == product_entity_id
+                        and_(
+                            _entities_table.c.tenant_id == self.tenant_id,
+                            _entities_table.c.entity_id == product_entity_id,
+                        )
                     )
                 ).first()
                 if row and row.state not in _PRESERVED_STATES:
                     conn.execute(
                         _entities_table.update()
-                        .where(_entities_table.c.entity_id == product_entity_id)
+                        .where(
+                            and_(
+                                _entities_table.c.tenant_id == self.tenant_id,
+                                _entities_table.c.entity_id == product_entity_id,
+                            )
+                        )
                         .values(state=MigrationState.MAPPED.value, updated_at=now)
                     )
                     conn.execute(
                         _audit_table.insert().values(
+                            tenant_id=self.tenant_id,
                             entity_id=product_entity_id,
                             from_state=row.state,
                             to_state=MigrationState.MAPPED.value,
@@ -200,13 +243,21 @@ class MigrationRegistry:
             for item in plan.human_review_items:
                 row = conn.execute(
                     select(_entities_table.c.entity_id, _entities_table.c.state).where(
-                        _entities_table.c.source_id == item.rule_id
+                        and_(
+                            _entities_table.c.tenant_id == self.tenant_id,
+                            _entities_table.c.source_id == item.rule_id,
+                        )
                     )
                 ).first()
                 if row and row.state not in _PRESERVED_STATES:
                     conn.execute(
                         _entities_table.update()
-                        .where(_entities_table.c.entity_id == row.entity_id)
+                        .where(
+                            and_(
+                                _entities_table.c.tenant_id == self.tenant_id,
+                                _entities_table.c.entity_id == row.entity_id,
+                            )
+                        )
                         .values(
                             state=MigrationState.AWAITING_APPROVAL.value,
                             requires_human_approval=True,
@@ -222,17 +273,25 @@ class MigrationRegistry:
         actor: str,
         comment: str = "",
     ) -> RegistryRecord:
-        """Transition an entity (matched by entity_id or source_id) to a new state."""
+        """Transition an entity (matched by entity_id or source_id) inside `self.tenant_id`."""
         now = datetime.now(UTC)
         with self.engine.begin() as conn:
             row = conn.execute(
                 select(_entities_table).where(
-                    (_entities_table.c.entity_id == entity_or_source_id)
-                    | (_entities_table.c.source_id == entity_or_source_id)
+                    and_(
+                        _entities_table.c.tenant_id == self.tenant_id,
+                        or_(
+                            _entities_table.c.entity_id == entity_or_source_id,
+                            _entities_table.c.source_id == entity_or_source_id,
+                        ),
+                    )
                 )
             ).first()
             if row is None:
-                raise KeyError(f"Registry entity not found: {entity_or_source_id}")
+                raise KeyError(
+                    f"Registry entity not found for tenant '{self.tenant_id}': "
+                    f"{entity_or_source_id}"
+                )
 
             entity_id = row.entity_id
             from_state = row.state
@@ -241,7 +300,12 @@ class MigrationRegistry:
 
             conn.execute(
                 _entities_table.update()
-                .where(_entities_table.c.entity_id == entity_id)
+                .where(
+                    and_(
+                        _entities_table.c.tenant_id == self.tenant_id,
+                        _entities_table.c.entity_id == entity_id,
+                    )
+                )
                 .values(
                     state=to_state.value,
                     approved_by=approved_by,
@@ -251,6 +315,7 @@ class MigrationRegistry:
             )
             conn.execute(
                 _audit_table.insert().values(
+                    tenant_id=self.tenant_id,
                     entity_id=entity_id,
                     from_state=from_state,
                     to_state=to_state.value,
@@ -260,7 +325,12 @@ class MigrationRegistry:
                 )
             )
             updated = conn.execute(
-                select(_entities_table).where(_entities_table.c.entity_id == entity_id)
+                select(_entities_table).where(
+                    and_(
+                        _entities_table.c.tenant_id == self.tenant_id,
+                        _entities_table.c.entity_id == entity_id,
+                    )
+                )
             ).first()
         return self._row_to_record(updated)
 
@@ -279,18 +349,25 @@ class MigrationRegistry:
         )
 
     def approved_proposal_ids(self) -> set[str]:
-        """Return source_ids of all entities approved (or beyond) in the registry."""
+        """Return source_ids approved (or beyond) for `self.tenant_id`."""
         with self.engine.begin() as conn:
             rows = conn.execute(
                 select(_entities_table.c.source_id).where(
-                    _entities_table.c.state.in_(tuple(_PRESERVED_STATES))
+                    and_(
+                        _entities_table.c.tenant_id == self.tenant_id,
+                        _entities_table.c.state.in_(tuple(_PRESERVED_STATES)),
+                    )
                 )
             ).fetchall()
         return {row.source_id for row in rows}
 
     def list_records(self, state: MigrationState | None = None) -> list[RegistryRecord]:
-        """List tracked registry entities, optionally filtered by state."""
-        stmt = select(_entities_table).order_by(_entities_table.c.entity_id)
+        """List tracked registry entities for `self.tenant_id`."""
+        stmt = (
+            select(_entities_table)
+            .where(_entities_table.c.tenant_id == self.tenant_id)
+            .order_by(_entities_table.c.entity_id)
+        )
         if state is not None:
             stmt = stmt.where(_entities_table.c.state == state.value)
         with self.engine.begin() as conn:
@@ -298,8 +375,12 @@ class MigrationRegistry:
         return [self._row_to_record(row) for row in rows]
 
     def get_audit_log(self, entity_id: str | None = None) -> list[RegistryAuditEntry]:
-        """Retrieve transition audit entries, optionally scoped to one entity."""
-        stmt = select(_audit_table).order_by(_audit_table.c.id)
+        """Retrieve transition audit entries for `self.tenant_id`."""
+        stmt = (
+            select(_audit_table)
+            .where(_audit_table.c.tenant_id == self.tenant_id)
+            .order_by(_audit_table.c.id)
+        )
         if entity_id:
             stmt = stmt.where(_audit_table.c.entity_id == entity_id)
         with self.engine.begin() as conn:
@@ -307,6 +388,7 @@ class MigrationRegistry:
         return [
             RegistryAuditEntry(
                 id=row.id,
+                tenant_id=getattr(row, "tenant_id", self.tenant_id),
                 entity_id=row.entity_id,
                 from_state=MigrationState(row.from_state) if row.from_state else None,
                 to_state=MigrationState(row.to_state),

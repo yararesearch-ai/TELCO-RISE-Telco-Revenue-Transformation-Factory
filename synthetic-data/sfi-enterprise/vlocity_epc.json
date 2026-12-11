@@ -1,0 +1,210 @@
+{
+  "catalogs": [
+    {
+      "Id": "CAT_SFI_001",
+      "Name": "B2B Enterprise Connectivity Catalog",
+      "vlocity_cmt__CatalogCode__c": "SFI_B2B_ENT"
+    }
+  ],
+  "object_classes": [
+    {"Id": "OBJ_SDWAN_OFFER", "Name": "SD-WAN Commercial Offer Class", "vlocity_cmt__ObjectApiName__c": "Product2"},
+    {"Id": "OBJ_MANAGED_CPE", "Name": "Managed Edge uCPE Class", "vlocity_cmt__ObjectApiName__c": "Product2"},
+    {"Id": "OBJ_ACCESS_TAIL", "Name": "Optical Access Tail Class", "vlocity_cmt__ObjectApiName__c": "Product2"},
+    {"Id": "OBJ_SECURITY_ADDON", "Name": "Cloud Security CFS Class", "vlocity_cmt__ObjectApiName__c": "Product2"},
+    {"Id": "OBJ_INSTALL_NRC", "Name": "Site Installation NRC Class", "vlocity_cmt__ObjectApiName__c": "Product2"}
+  ],
+  "product_child_items": [
+    {
+      "Id": "PCI_SFI_01",
+      "Name": "SDWAN -> Edge Appliance",
+      "ParentSKU": "SFI-SDWAN-OFFER",
+      "ChildSKU": "SFI-EDGE-APPLIANCE",
+      "MinQuantity": 1,
+      "MaxQuantity": 2,
+      "DefaultQuantity": 1
+    },
+    {
+      "Id": "PCI_SFI_02",
+      "Name": "SDWAN -> Fiber Access",
+      "ParentSKU": "SFI-SDWAN-OFFER",
+      "ChildSKU": "SFI-FIBER-ACCESS",
+      "MinQuantity": 1,
+      "MaxQuantity": 2,
+      "DefaultQuantity": 1
+    },
+    {
+      "Id": "PCI_SFI_03",
+      "Name": "SDWAN -> SASE Security",
+      "ParentSKU": "SFI-SDWAN-OFFER",
+      "ChildSKU": "SFI-SASE-SEC",
+      "MinQuantity": 0,
+      "MaxQuantity": 1,
+      "DefaultQuantity": 0
+    },
+    {
+      "Id": "PCI_SFI_04",
+      "Name": "SDWAN -> Site Install NRC",
+      "ParentSKU": "SFI-SDWAN-OFFER",
+      "ChildSKU": "SFI-INSTALL-NRC",
+      "MinQuantity": 1,
+      "MaxQuantity": 1,
+      "DefaultQuantity": 1
+    }
+  ],
+  "attribute_assignments": [
+    {
+      "Id": "ATTR_SFI_BW",
+      "Code": "SFI_BANDWIDTH_GBPS",
+      "Name": "SD-WAN Tunnel Bandwidth (Gbps)",
+      "DataType": "Picklist",
+      "AllowedValues": ["1", "5", "10"],
+      "DefaultValue": "1",
+      "TargetSKUs": ["SFI-SDWAN-OFFER", "SFI-FIBER-ACCESS"],
+      "IsPricingDriver": true
+    },
+    {
+      "Id": "ATTR_SFI_RES",
+      "Code": "SFI_RESILIENCY_TIER",
+      "Name": "Site Resiliency Profile",
+      "DataType": "Picklist",
+      "AllowedValues": ["Single_Homed", "Dual_Homed"],
+      "DefaultValue": "Single_Homed",
+      "TargetSKUs": ["SFI-SDWAN-OFFER", "SFI-EDGE-APPLIANCE"],
+      "IsPricingDriver": true
+    },
+    {
+      "Id": "ATTR_SFI_ACCESS",
+      "Code": "SFI_ACCESS_TYPE",
+      "Name": "Access Medium Type",
+      "DataType": "Picklist",
+      "AllowedValues": ["OnNet_Fiber", "OffNet_Carrier"],
+      "DefaultValue": "OnNet_Fiber",
+      "TargetSKUs": ["SFI-FIBER-ACCESS", "SFI-INSTALL-NRC"],
+      "IsPricingDriver": true
+    }
+  ],
+  "price_list_entries": [
+    {
+      "Id": "PLE_SFI_01",
+      "Name": "SDWAN Base Monthly List",
+      "ProductCode": "SFI-SDWAN-OFFER",
+      "ChargeType": "Recurring",
+      "Frequency": "Monthly",
+      "Amount": "1450.00",
+      "Currency": "EUR",
+      "TermMonths": 36
+    },
+    {
+      "Id": "PLE_SFI_02",
+      "Name": "Install NRC List",
+      "ProductCode": "SFI-INSTALL-NRC",
+      "ChargeType": "One-Time",
+      "Frequency": "One-Time",
+      "Amount": "1800.00",
+      "Currency": "EUR",
+      "TermMonths": null
+    }
+  ],
+  "context_rules": [
+    {
+      "Id": "CTX_RULE_SFI_01",
+      "Name": "Dual_Homed_Requires_Redundant_CPE",
+      "RuleType": "Compatibility",
+      "SourceSKU": "SFI-SDWAN-OFFER",
+      "TargetSKU": "SFI-EDGE-APPLIANCE",
+      "ConditionSummary": "When SFI_RESILIENCY_TIER == Dual_Homed require 2 Edge Appliances",
+      "Active": true
+    },
+    {
+      "Id": "CTX_RULE_SFI_02",
+      "Name": "SASE_Auto_Includes_Edge_Inspection",
+      "RuleType": "Qualification",
+      "SourceSKU": "SFI-SDWAN-OFFER",
+      "TargetSKU": "SFI-SASE-SEC",
+      "ConditionSummary": "Eligible only with active Managed uCPE Edge Appliance",
+      "Active": true
+    }
+  ],
+  "calculation_matrices": [
+    {
+      "Id": "CMTX_SFI_RATE_01",
+      "Name": "SFI_SDWAN_Bandwidth_Access_Matrix",
+      "TargetSKUs": ["SFI-SDWAN-OFFER"],
+      "MatchedFields": ["SFI_BANDWIDTH_GBPS", "SFI_ACCESS_TYPE"],
+      "Rows": [
+        {"SFI_BANDWIDTH_GBPS": "1", "SFI_ACCESS_TYPE": "OnNet_Fiber", "UnitMRC": "1450.00"},
+        {"SFI_BANDWIDTH_GBPS": "5", "SFI_ACCESS_TYPE": "OnNet_Fiber", "UnitMRC": "2400.00"},
+        {"SFI_BANDWIDTH_GBPS": "10", "SFI_ACCESS_TYPE": "OnNet_Fiber", "UnitMRC": "3900.00"},
+        {"SFI_BANDWIDTH_GBPS": "1", "SFI_ACCESS_TYPE": "OffNet_Carrier", "UnitMRC": "1950.00"},
+        {"SFI_BANDWIDTH_GBPS": "5", "SFI_ACCESS_TYPE": "OffNet_Carrier", "UnitMRC": "3100.00"}
+      ]
+    }
+  ],
+  "decomposition_relationships": [
+    {
+      "Id": "DEC_SFI_01",
+      "Name": "SDWAN_Offer_to_Overlay_CFS",
+      "SourceSKU": "SFI-SDWAN-OFFER",
+      "TargetCFSTag": "CFS_SDWAN_CONTROLLER",
+      "TargetSystem": "SD-WAN Orchestrator (Viptela/Versa)",
+      "TmfApi": "TMF641",
+      "SequenceOrder": 1
+    },
+    {
+      "Id": "DEC_SFI_02",
+      "Name": "Access_Tail_to_OSS_Qualification",
+      "SourceSKU": "SFI-FIBER-ACCESS",
+      "TargetCFSTag": "CFS_OPTICAL_ACCESS_TAIL",
+      "TargetSystem": "Operator Fiber OSS Inventory",
+      "TmfApi": "TMF645",
+      "SequenceOrder": 2
+    },
+    {
+      "Id": "DEC_SFI_03",
+      "Name": "Edge_Appliance_to_CPE_Staging",
+      "SourceSKU": "SFI-EDGE-APPLIANCE",
+      "TargetCFSTag": "CFS_UCPE_ZERO_TOUCH",
+      "TargetSystem": "CPE Logistics & ZTP Controller",
+      "TmfApi": "TMF641",
+      "SequenceOrder": 3
+    },
+    {
+      "Id": "DEC_SFI_04",
+      "Name": "SASE_to_Cloud_Security_Policy",
+      "SourceSKU": "SFI-SASE-SEC",
+      "TargetCFSTag": "CFS_SASE_POLICY_TENANT",
+      "TargetSystem": "Cloud SASE Policy Engine",
+      "TmfApi": "TMF641",
+      "SequenceOrder": 4
+    }
+  ],
+  "omnistudio_components": [
+    {
+      "Id": "OMNI_SFI_01",
+      "Name": "B2B_Enterprise_Guided_Quote_OS",
+      "ComponentType": "OmniScript",
+      "Active": true,
+      "TargetSKUs": ["SFI-SDWAN-OFFER"],
+      "CalloutTarget": "TMF645_Service_Qualification",
+      "Summary": "Multi-step OmniScript orchestrating B2B SD-WAN site capture and feasibility."
+    },
+    {
+      "Id": "OMNI_SFI_02",
+      "Name": "IP_Calculate_SFI_Matrix_Pricing",
+      "ComponentType": "IntegrationProcedure",
+      "Active": true,
+      "TargetSKUs": ["SFI-SDWAN-OFFER", "SFI-FIBER-ACCESS"],
+      "CalloutTarget": "SFI_SDWAN_Bandwidth_Access_Matrix",
+      "Summary": "Invokes Vlocity Calculation Matrix and off-net carrier markup adjustment."
+    },
+    {
+      "Id": "OMNI_SFI_03",
+      "Name": "DR_Extract_Legacy_MPLS_Assets",
+      "ComponentType": "DataRaptor",
+      "Active": false,
+      "TargetSKUs": ["SFI-LEGACY-MPLS-2G"],
+      "CalloutTarget": "",
+      "Summary": "Deprecated DataRaptor Extract for retired Frame Relay MPLS assets."
+    }
+  ]
+}

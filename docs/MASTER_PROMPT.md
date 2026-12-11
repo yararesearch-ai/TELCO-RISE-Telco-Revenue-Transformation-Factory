@@ -1,5 +1,5 @@
 # MASTER IMPLEMENTATION PROMPT
-# TELCO RISE — Telco Revenue Transformation Factory
+# TELCO RISE - Telco Revenue Transformation Factory
 
 ## 1. YOUR MISSION
 
@@ -192,7 +192,7 @@ Do not send customer PII, credentials or sensitive commercial data to external L
 
 Implement the six TELCO RISE studios as a cohesive product.
 
-## MODULE 1 — RISE DISCOVER
+## MODULE 1 - RISE DISCOVER
 ### Salesforce Estate Discovery Studio
 
 Build a read-only Salesforce estate discovery engine.
@@ -328,7 +328,7 @@ Create interactive dependency visualisation.
 
 ---
 
-## MODULE 2 — RISE VALUE
+## MODULE 2 - RISE VALUE
 ### Business Value and Transformation Studio
 
 Build an interactive business transformation assessment.
@@ -397,7 +397,7 @@ Provide downloadable reports.
 
 ---
 
-## MODULE 3 — RISE ARCHITECT
+## MODULE 3 - RISE ARCHITECT
 ### Target Architecture and Telco Transformation Studio
 
 Build an architecture design engine for telecom commercial platforms.
@@ -503,7 +503,7 @@ Build interactive diagrams using Svelte Flow or Cytoscape.js.
 
 ---
 
-## MODULE 4 — RISE MIGRATE
+## MODULE 4 - RISE MIGRATE
 ### AI-Assisted Migration Factory
 
 This is the central engineering module.
@@ -732,7 +732,7 @@ All generated migrations must be repeatable and idempotent where technically pos
 
 ---
 
-## MODULE 5 — RISE ASSURE
+## MODULE 5 - RISE ASSURE
 ### Revenue Equivalence and Migration Assurance Studio
 
 Build a deterministic validation framework.
@@ -821,7 +821,7 @@ This must be backed by persisted data, not merely an AI-generated summary.
 
 ---
 
-## MODULE 6 — RISE INNOVATE
+## MODULE 6 - RISE INNOVATE
 ### Revenue Innovation Studio
 
 Design the platform so that it can grow beyond migration.
@@ -1338,7 +1338,7 @@ However, do not confuse phased implementation with reducing the product vision.
 
 All modules must be represented in the architecture and backlog. The first 90 days focus on a working P0 vertical slice.
 
-## PHASE 0 — Repository and Foundation
+## PHASE 0 - Repository and Foundation
 
 Before coding:
 
@@ -1369,7 +1369,7 @@ Set up local development without Docker.
 
 Do not stop after creating these documents. Continue into implementation.
 
-## PHASE 1 — Foundation and User Experience
+## PHASE 1 - Foundation and User Experience
 
 Implement:
 
@@ -1386,7 +1386,7 @@ Implement:
 
 Deliver a working application with persistent backend data.
 
-## PHASE 2 — Estate Discovery
+## PHASE 2 - Estate Discovery
 
 Implement:
 
@@ -1405,7 +1405,7 @@ Build a synthetic Salesforce estate fixture for repeatable development and testi
 
 Do not require live Salesforce credentials to test core discovery processing.
 
-## PHASE 3 — P0 Telco Transformation Intelligence
+## PHASE 3 - P0 Telco Transformation Intelligence
 
 Focus on one complete Enterprise Connectivity product family.
 
@@ -1424,7 +1424,7 @@ Implement:
 
 Use synthetic source and target fixtures.
 
-## PHASE 4 — P0 Migration Factory
+## PHASE 4 - P0 Migration Factory
 
 Implement:
 
@@ -1440,7 +1440,7 @@ Implement:
 
 Do not represent an unimplemented target API as a working migration.
 
-## PHASE 5 — P0 Assurance
+## PHASE 5 - P0 Assurance
 
 Implement:
 
@@ -1454,7 +1454,7 @@ Implement:
 - Exception management.
 - Approval and sign-off.
 
-## PHASE 6 — Control Tower and Customer Demo
+## PHASE 6 - Control Tower and Customer Demo
 
 Implement:
 
@@ -1469,7 +1469,7 @@ Implement:
 
 The MVP must demonstrate a complete business and technical workflow.
 
-## PHASE 7 — Post-MVP Expansion
+## PHASE 7 - Post-MVP Expansion
 
 After P0 has been tested, expand into:
 

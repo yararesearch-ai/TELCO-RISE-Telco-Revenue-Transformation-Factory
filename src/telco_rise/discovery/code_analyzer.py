@@ -234,6 +234,11 @@ def classify_code_modernisation(
             )
         )
 
+    if getattr(snapshot, "vlocity_epc_details", None):
+        from telco_rise.discovery.omnistudio_analyzer import analyze_omnistudio_components
+
+        results.extend(analyze_omnistudio_components(snapshot))
+
     return results
 
 

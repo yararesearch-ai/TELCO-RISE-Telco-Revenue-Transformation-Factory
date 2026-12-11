@@ -1,0 +1,55 @@
+{
+  "pack_id": "sfi-managed-to-core",
+  "name": "SFI Managed -> Core Comms Cloud Runtime",
+  "category": "Communications Cloud Modernization",
+  "summary": "Migrate converged B2C/B2B operators off vlocity_cmt managed packages onto Industries Core and Standard OmniStudio Runtime with Hybrid Bridge RLM coexistence.",
+  "revenue_cloud_capabilities": [
+    "Standard OmniStudio Runtime (OmniProcess / DataMapper)",
+    "Core Industries Product Catalog & Context Mapping",
+    "Hybrid Bridge TMF620 / TMF622 Coexistence with Core RLM",
+    "Clean Separation of Managed vs. Standard FlexCards & LWC"
+  ],
+  "tm_forum_apis": ["TMF620", "TMF679", "TMF648", "TMF622", "TMF637", "TMF641"],
+  "sample_offer": {
+    "offer_id": "offer:SFI-CORE-RUNTIME",
+    "sku": "SFI-CORE-RUNTIME",
+    "name": "Converged Mobile + Fiber Core OmniStudio Offer",
+    "product_family": "Communications Cloud Core",
+    "commercial_role": "base_connectivity",
+    "selling_models": [
+      {"model_type": "evergreen_monthly", "term_months": null, "base_price": "49.00", "currency": "EUR"}
+    ],
+    "attributes": [
+      {
+        "code": "Omni_Runtime_Target__c",
+        "name": "Target OmniStudio Runtime Mode",
+        "data_type": "Picklist",
+        "allowed_values": ["StandardOmniStudio", "ManagedPackageBridge"],
+        "default_value": "StandardOmniStudio",
+        "is_pricing_driver": false
+      }
+    ],
+    "child_components": [
+      {
+        "component_sku": "SFI-CORE-OMNI",
+        "name": "Standard Runtime OmniProcess Flow",
+        "commercial_role": "network_resource",
+        "min_qty": 1,
+        "max_qty": 1,
+        "required": true,
+        "technical_service_tag": "CFS_OMNI_CORE_RUNTIME"
+      }
+    ],
+    "pricing_rules": [
+      {
+        "rule_id": "SFICORE-PR-01",
+        "name": "Standard OmniStudio Matrix Runtime Alignment",
+        "automation_tier": "auto_deterministic",
+        "target_mechanism": "Standard Expression Set / Decision Matrix",
+        "source_refs": ["migration-packs/sfi-managed-to-core"],
+        "notes": "Replaces legacy vlocity_cmt calculation procedures with core runtime invocations."
+      }
+    ],
+    "constraint_rules": []
+  }
+}

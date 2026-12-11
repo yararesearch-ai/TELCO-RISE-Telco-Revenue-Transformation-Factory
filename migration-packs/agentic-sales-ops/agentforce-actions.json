@@ -1,0 +1,43 @@
+{
+  "blueprint_version": "1.0.0",
+  "agentforce_topics": [
+    {
+      "topic_name": "GuidedConnectivityQuote",
+      "scope": "Configure Enterprise DIA, SD-WAN, or NaaS multi-site quotes in Revenue Cloud.",
+      "deterministic_actions": [
+        {
+          "action_name": "QualifySiteServiceability",
+          "api_endpoint": "/tmf-api/serviceQualificationManagement/v4/checkServiceQualification",
+          "requires_human_approval": false
+        },
+        {
+          "action_name": "PlaceSalesTransactionQuote",
+          "api_endpoint": "/services/data/v62.0/connect/rev/sales-transaction/actions/place",
+          "requires_human_approval": false
+        }
+      ]
+    },
+    {
+      "topic_name": "ProactiveRenewalCoTerm",
+      "scope": "Identify expiring CPQ/RC subscriptions and orchestrate Pattern 5 renewals into AssetStatePeriod.",
+      "deterministic_actions": [
+        {
+          "action_name": "PreviewAssetStatePeriodRenewal",
+          "api_endpoint": "/services/data/v62.0/connect/rev/assets/actions/renew",
+          "requires_human_approval": true
+        }
+      ]
+    },
+    {
+      "topic_name": "DealDeskPricingException",
+      "scope": "Evaluate margin floor exceptions and route above-threshold discounts to Deal Desk approval.",
+      "deterministic_actions": [
+        {
+          "action_name": "RunPricingEquivalenceCheck",
+          "api_endpoint": "/api/assure",
+          "requires_human_approval": true
+        }
+      ]
+    }
+  ]
+}

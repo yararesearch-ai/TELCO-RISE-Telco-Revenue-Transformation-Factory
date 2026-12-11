@@ -17,6 +17,7 @@ Thin Model Context Protocol (`stdio`) facade over `telco_rise` core Python servi
 - `run_agent_workforce_tool(source_dir, family_filter, db_path, provider)`
 - `evaluate_telecom_scenario_library_tool(source_dir, db_path)`
 - `generate_customer_workshop_pack_tool(source_dir, family_filter, db_path)`
+- `consolidate_multi_org_estates_tool(source_dirs, family_filter)`
 
 ## Client Configuration Example (Antigravity / Claude Code / Cursor)
 

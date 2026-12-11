@@ -1,0 +1,72 @@
+{
+  "pack_id": "naas-camara",
+  "name": "Network-as-a-Service & CAMARA APIs",
+  "category": "Programmable Network & NaaS",
+  "summary": "On-demand bandwidth boosting, 5G Quality-on-Demand (CAMARA QoD) sessions, and pooled consumption rating via TMF635/TMF641.",
+  "revenue_cloud_capabilities": [
+    "Product Selling Models (Usage Pooled + Term Base)",
+    "Revenue Cloud Usage Management & Rating Decision Tables",
+    "Dynamic Revenue Orchestrator (DRO -> CAMARA Slice Activation)",
+    "Event-Driven TMF635 CDR / API Metering Bridge"
+  ],
+  "tm_forum_apis": ["TMF620", "TMF648", "TMF622", "TMF641", "TMF635", "TMF678"],
+  "sample_offer": {
+    "offer_id": "offer:EC-NAAS-CAMARA",
+    "sku": "EC-NAAS-CAMARA",
+    "name": "EuroConnect Programmable NaaS & CAMARA QoD API",
+    "product_family": "NaaS & CAMARA",
+    "commercial_role": "base_connectivity",
+    "selling_models": [
+      {"model_type": "usage_pooled", "term_months": 12, "base_price": "1500.00", "currency": "EUR"}
+    ],
+    "attributes": [
+      {
+        "code": "CAMARA_QoD_Profile__c",
+        "name": "CAMARA Quality-on-Demand Profile",
+        "data_type": "Picklist",
+        "allowed_values": ["QOS_E", "QOS_S", "QOS_M", "QOS_L"],
+        "default_value": "QOS_M",
+        "is_pricing_driver": true
+      },
+      {
+        "code": "Included_API_Calls_10k__c",
+        "name": "Monthly Pooled API / Boost Blocks (10k calls)",
+        "data_type": "Number",
+        "allowed_values": ["10", "50", "250"],
+        "default_value": "50",
+        "is_pricing_driver": true
+      }
+    ],
+    "child_components": [
+      {
+        "component_sku": "EC-NAAS-SLICE",
+        "name": "Dynamic 5G QoD Network Slice Entitlement",
+        "commercial_role": "network_resource",
+        "min_qty": 1,
+        "max_qty": 10,
+        "required": true,
+        "technical_service_tag": "CFS_CAMARA_QOD_SLICE"
+      },
+      {
+        "component_sku": "EC-NAAS-METER",
+        "name": "TMF635 API Consumption & Burst Meter",
+        "commercial_role": "sla_tier",
+        "min_qty": 1,
+        "max_qty": 1,
+        "required": true,
+        "technical_service_tag": "CFS_TMF635_METERING"
+      }
+    ],
+    "pricing_rules": [
+      {
+        "rule_id": "NAAS-PR-01",
+        "name": "Pooled NaaS Slice & CAMARA Overage Rate",
+        "automation_tier": "auto_deterministic",
+        "target_mechanism": "Pricing Procedure + Usage Rate Card",
+        "source_refs": ["migration-packs/naas-camara"],
+        "notes": "Computes base pool fee plus Decimal overage rate beyond included_pool_units."
+      }
+    ],
+    "constraint_rules": []
+  }
+}

@@ -4,7 +4,7 @@ from pathlib import Path
 
 from telco_rise.discovery.loader import EstateSnapshot, load_estate_snapshot
 from telco_rise.discovery.scanner import discover_snapshot
-from telco_rise.mapping.cpq_to_ir import map_cpq_to_ir
+from telco_rise.mapping import map_estate_to_ir
 from telco_rise.schemas.architecture import (
     ArchitectureLayer,
     DataOwnershipRule,
@@ -27,7 +27,7 @@ def generate_architecture_from_snapshot(
 ) -> TargetArchitectureSpec:
     """Generate a TM Forum-aligned TargetArchitectureSpec from an EstateSnapshot."""
     graph = discover_snapshot(snapshot, family_filter=family_filter)
-    offers = map_cpq_to_ir(snapshot, family_filter=family_filter)
+    offers = map_estate_to_ir(snapshot, family_filter=family_filter)
 
     offer_skus = [o.sku for o in offers] or ["Commercial Offer"]
     cfs_tags = sorted(

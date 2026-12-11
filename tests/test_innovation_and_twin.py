@@ -29,9 +29,11 @@ def test_innovation_packs_validate_and_cover_p2_models() -> None:
         "agentic-sales-ops",
         "fiber-wholesale",
         "iot",
+        "naas-camara",
         "partner-digital-commerce",
         "private-5g",
         "sdwan",
+        "sfi-managed-to-core",
     }
 
     iot = get_innovation_pack("iot")
@@ -97,7 +99,7 @@ def test_innovate_and_twin_cli_and_api(tmp_path: Path) -> None:
 
     packs_api = client.get("/api/innovation/packs")
     assert packs_api.status_code == 200
-    assert len(packs_api.json()) == 6
+    assert len(packs_api.json()) == 8
 
     twin_api = client.get("/api/twin", params={"family": "Enterprise Connectivity"})
     assert twin_api.status_code == 200

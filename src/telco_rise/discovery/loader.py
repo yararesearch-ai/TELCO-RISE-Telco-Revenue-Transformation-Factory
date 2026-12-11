@@ -30,6 +30,7 @@ class EstateSnapshot:
     vlocity_epc_catalogs: list[dict[str, Any]] = field(default_factory=list)
     billing_schedules: list[dict[str, Any]] = field(default_factory=list)
     custom_objects: list[dict[str, Any]] = field(default_factory=list)
+    vlocity_epc_details: dict[str, Any] = field(default_factory=dict)
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -39,18 +40,26 @@ def _read_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _read_optional_json(path: Path) -> dict[str, Any]:
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
 def load_estate_snapshot(source_dir: Path) -> EstateSnapshot:
-    """Load all CPQ metadata snapshot files from a directory."""
+    """Load all CPQ or SFI metadata snapshot files from a directory."""
     if not source_dir.is_dir():
         raise NotADirectoryError(f"Estate source path is not a directory: {source_dir}")
 
     products_doc = _read_json(source_dir / "products.json")
-    features_doc = _read_json(source_dir / "features_and_options.json")
-    product_rules_doc = _read_json(source_dir / "product_rules.json")
-    price_rules_doc = _read_json(source_dir / "price_rules.json")
-    discounts_doc = _read_json(source_dir / "discount_schedules.json")
-    qcp_doc = _read_json(source_dir / "qcp_scripts.json")
-    apex_doc = _read_json(source_dir / "apex_and_flows.json")
+    vlocity_epc_doc = _read_optional_json(source_dir / "vlocity_epc.json")
+    is_sfi = bool(vlocity_epc_doc)
+
+    reader = _read_optional_json if is_sfi else _read_json
+    features_doc = reader(source_dir / "features_and_options.json")
+    product_rules_doc = reader(source_dir / "product_rules.json")
+    price_rules_doc = reader(source_dir / "price_rules.json")
+    discounts_doc = reader(source_dir / "discount_schedules.json")
+    qcp_doc = reader(source_dir / "qcp_scripts.json")
+    apex_doc = reader(source_dir / "apex_and_flows.json")
 
     return EstateSnapshot(
         estate_name=products_doc.get("estate_name", source_dir.name),
@@ -73,4 +82,5 @@ def load_estate_snapshot(source_dir: Path) -> EstateSnapshot:
         vlocity_epc_catalogs=apex_doc.get("vlocity_epc_catalogs", []),
         billing_schedules=apex_doc.get("billing_schedules", []),
         custom_objects=apex_doc.get("custom_objects", []),
+        vlocity_epc_details=vlocity_epc_doc,
     )

@@ -12,7 +12,7 @@ from telco_rise.discovery import discover_estate
 from telco_rise.equivalence import evaluate_telecom_scenario_library, run_assurance_suite
 from telco_rise.fulfillment import assess_fulfillment_and_coexistence
 from telco_rise.innovation import build_digital_migration_twin, list_innovation_packs
-from telco_rise.mapping import build_mapping_plan
+from telco_rise.mapping import build_mapping_plan, consolidate_multi_org_estates
 from telco_rise.reconciliation import reconcile_contracts_and_billing
 from telco_rise.registry import DEFAULT_REGISTRY_PATH, MigrationRegistry
 from telco_rise.schemas.registry import MigrationState
@@ -196,6 +196,18 @@ def generate_customer_workshop_pack_tool(
         db_path=Path(db_path) if db_path else None,
     )
     return pack.model_dump_json(indent=2)
+
+
+@mcp.tool()
+def consolidate_multi_org_estates_tool(
+    source_dirs: list[str] | None = None,
+    family_filter: str | None = None,
+) -> str:
+    """Consolidate multiple CPQ/SFI org snapshots into Global TMF620 + Local Rate Overlays."""
+    defaults = ["synthetic-data/euroconnect", "synthetic-data/sfi-enterprise"]
+    dirs = [Path(p) for p in (source_dirs or defaults)]
+    plan = consolidate_multi_org_estates(dirs, family_filter=family_filter)
+    return plan.model_dump_json(indent=2)
 
 
 def main() -> None:

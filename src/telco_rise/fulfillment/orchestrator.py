@@ -5,7 +5,8 @@ from pathlib import Path
 from telco_rise.discovery.loader import EstateSnapshot, load_estate_snapshot
 from telco_rise.discovery.scanner import discover_snapshot
 from telco_rise.equivalence.engine import load_canonical_scenarios
-from telco_rise.mapping.cpq_to_ir import map_cpq_to_ir
+from telco_rise.fulfillment.sfi_om_to_dro import map_sfi_decomposition_to_dro
+from telco_rise.mapping import map_estate_to_ir
 from telco_rise.schemas.equivalence import QuoteScenario
 from telco_rise.schemas.fulfillment import (
     PATTERN_DESCRIPTIONS,
@@ -306,14 +307,19 @@ def assess_fulfillment_and_coexistence(
     """Generate DRO decomposition plans, MACD mappings, and coexistence checks."""
     snapshot = load_estate_snapshot(source_dir)
     discover_snapshot(snapshot, family_filter=family_filter)
-    offers = map_cpq_to_ir(snapshot, family_filter=family_filter)
+    offers = map_estate_to_ir(snapshot, family_filter=family_filter)
 
     target_scenarios = scenarios_path or (source_dir / "canonical_quotes.json")
     scenarios = load_canonical_scenarios(target_scenarios) if target_scenarios.exists() else []
     integration_names = [i["Name"] for i in snapshot.integrations if i.get("Name")]
 
+    has_sfi_decomp = bool(snapshot.vlocity_epc_details.get("decomposition_relationships"))
     plans = [
-        build_dro_decomposition(scenario, offers, integration_names)
+        (
+            map_sfi_decomposition_to_dro(snapshot, scenario)
+            if has_sfi_decomp
+            else build_dro_decomposition(scenario, offers, integration_names)
+        )
         for scenario in scenarios
     ]
     return CoexistenceAssessment(

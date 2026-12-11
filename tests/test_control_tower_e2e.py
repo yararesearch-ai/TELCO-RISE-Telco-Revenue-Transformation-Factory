@@ -84,4 +84,4 @@ def test_control_tower_full_nine_studio_journey(
 
     packs = client.get("/api/innovation/packs")
     assert packs.status_code == 200
-    assert len(packs.json()) == 6
+    assert len(packs.json()) == 8

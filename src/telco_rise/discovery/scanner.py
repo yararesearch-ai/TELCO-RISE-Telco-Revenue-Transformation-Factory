@@ -527,6 +527,130 @@ def _build_full_graph(snapshot: EstateSnapshot) -> tuple[dict[str, EstateNode], 
             )
         )
 
+    # SFI / Vlocity CME EPC, Pricing Matrices, Decomposition, and OmniStudio graphs
+    sfi = snapshot.vlocity_epc_details
+    if sfi:
+        for cat in sfi.get("catalogs", []):
+            cid = f"vlocity:{cat['Id']}"
+            add_node(
+                EstateNode(
+                    id=cid,
+                    kind=NodeKind.VLOCITY_EPC,
+                    name=cat["Name"],
+                    source_object="vlocity_cmt__Catalog__c",
+                    source_id=cat["Id"],
+                    complexity_score=45,
+                    disposition=Disposition.REDESIGN_FOR_RC,
+                    target_rc_capability="Revenue Cloud PCM Catalog Classification",
+                    rationale="SFI catalog translates to Core Revenue Cloud PCM catalog.",
+                )
+            )
+        for pci in sfi.get("product_child_items", []):
+            parent_sku = pci.get("ParentSKU", "")
+            child_sku = pci.get("ChildSKU", "")
+            add_edge(
+                _product_node_id(parent_sku),
+                _product_node_id(child_sku),
+                EdgeRelation.HAS_OPTION,
+                "vlocity_cmt__ProductChildItem__c",
+            )
+        for crule in sfi.get("context_rules", []):
+            crid = f"sfirule:{crule['Id']}"
+            src_sku = crule.get("SourceSKU", "")
+            tgt_sku = crule.get("TargetSKU", "")
+            add_node(
+                EstateNode(
+                    id=crid,
+                    kind=NodeKind.PRODUCT_RULE,
+                    name=crule["Name"],
+                    source_object="vlocity_cmt__ContextRule__c",
+                    source_id=crule["Id"],
+                    family=_parent_family(nodes, src_sku),
+                    active=bool(crule.get("Active", True)),
+                    complexity_score=40,
+                    disposition=Disposition.MIGRATE_MINIMAL,
+                    target_rc_capability="PCM Constraint & Qualification Rule",
+                    rationale=crule.get("ConditionSummary", ""),
+                )
+            )
+            add_edge(crid, _product_node_id(src_sku), EdgeRelation.CONSTRAINS, "SFI ContextRule")
+            add_edge(crid, _product_node_id(tgt_sku), EdgeRelation.CONSTRAINS, "SFI ContextRule")
+        for matrix in sfi.get("calculation_matrices", []):
+            mid = f"sfimatrix:{matrix['Id']}"
+            targets = matrix.get("TargetSKUs", [])
+            fam = _parent_family(nodes, targets[0]) if targets else None
+            add_node(
+                EstateNode(
+                    id=mid,
+                    kind=NodeKind.LOOKUP_QUERY,
+                    name=matrix["Name"],
+                    source_object="vlocity_cmt__CalculationMatrix__c",
+                    source_id=matrix["Id"],
+                    family=fam,
+                    complexity_score=35,
+                    disposition=Disposition.MIGRATE_MINIMAL,
+                    target_rc_capability="Revenue Cloud DecisionMatrixDefinition",
+                    rationale=(
+                        "Vlocity Calculation Matrix maps directly to DecisionMatrixDefinition."
+                    ),
+                )
+            )
+            for sku in targets:
+                add_edge(mid, _product_node_id(sku), EdgeRelation.PRICES, "SFI CalculationMatrix")
+        for decomp in sfi.get("decomposition_relationships", []):
+            did = f"sfidecomp:{decomp['Id']}"
+            src_sku = decomp.get("SourceSKU", "")
+            add_node(
+                EstateNode(
+                    id=did,
+                    kind=NodeKind.INTEGRATION,
+                    name=decomp["Name"],
+                    source_object="vlocity_cmt__DecompositionRelationship__c",
+                    source_id=decomp["Id"],
+                    family=_parent_family(nodes, src_sku),
+                    complexity_score=50,
+                    disposition=Disposition.REDESIGN_FOR_RC,
+                    target_rc_capability=f"DRO Fulfillment -> {decomp.get('TmfApi', 'TMF641')}",
+                    rationale=f"Target CFS: {decomp.get('TargetCFSTag', '')}",
+                )
+            )
+            add_edge(
+                _product_node_id(src_sku),
+                did,
+                EdgeRelation.INTEGRATES_WITH,
+                "SFI OM Decomposition",
+            )
+        for omni in sfi.get("omnistudio_components", []):
+            oid = f"omni:{omni['Id']}"
+            active = bool(omni.get("Active", True))
+            targets = omni.get("TargetSKUs", [])
+            fam = _parent_family(nodes, targets[0]) if targets else None
+            add_node(
+                EstateNode(
+                    id=oid,
+                    kind=NodeKind.FLOW,
+                    name=omni["Name"],
+                    source_object=omni.get("ComponentType", "OmniProcess"),
+                    source_id=omni["Id"],
+                    family=fam,
+                    active=active,
+                    complexity_score=65 if active else 15,
+                    disposition=(
+                        Disposition.REDESIGN_FOR_RC
+                        if active
+                        else Disposition.RETIRE_OR_CONSOLIDATE
+                    ),
+                    target_rc_capability=(
+                        "RLM Guided Configurator / Integration Procedure"
+                        if active
+                        else "Retire inactive OmniStudio artifact"
+                    ),
+                    rationale=omni.get("Summary", ""),
+                )
+            )
+            for sku in targets:
+                add_edge(oid, _product_node_id(sku), EdgeRelation.TRIGGERS_FLOW, "OmniStudio flow")
+
     return nodes, edges
 
 

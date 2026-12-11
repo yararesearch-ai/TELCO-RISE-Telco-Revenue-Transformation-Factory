@@ -63,6 +63,7 @@ class EstateNode(BaseModel):
     name: str
     source_object: str
     source_id: str
+    source_org_id: str | None = None
     family: str | None = None
     active: bool = True
     complexity_score: int = Field(ge=1, le=100)

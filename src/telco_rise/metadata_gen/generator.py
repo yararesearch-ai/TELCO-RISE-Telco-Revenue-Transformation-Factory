@@ -3,11 +3,11 @@
 import json
 import re
 from pathlib import Path
-from typing import Any
 
 from lxml import etree
 from pydantic import BaseModel
 
+from telco_rise.architect.bss_bridge_gen import generate_bss_bridge_contracts
 from telco_rise.discovery.code_analyzer import generate_reporting_migration_plan
 from telco_rise.discovery.loader import load_estate_snapshot
 from telco_rise.mapping.cpq_to_ir import build_mapping_plan
@@ -26,6 +26,7 @@ class MetadataPackageSummary(BaseModel):
     openapi_specs: list[str]
     raml_specs: list[str] = []
     mulesoft_artifacts: list[str] = []
+    split_horizon_guard_path: str | None = None
     reporting_plan_path: str | None = None
 
 
@@ -103,34 +104,6 @@ def _build_decision_matrix_xml(
     return root
 
 
-def _build_openapi_bridge_spec(estate_name: str) -> dict[str, Any]:
-    return {
-        "openapi": "3.1.0",
-        "info": {
-            "title": f"TELCO RISE TM Forum Integration Bridge - {estate_name}",
-            "version": "1.0.0",
-        },
-        "paths": {
-            "/tmf-api/serviceQualificationManagement/v4/checkServiceQualification": {
-                "post": {
-                    "summary": (
-                        "TMF645 Pre-Quote Serviceability (On-Net / Near-Net / Off-Net)"
-                    ),
-                    "operationId": "checkServiceQualification",
-                    "responses": {"200": {"description": "Serviceability result & build distance"}},
-                }
-            },
-            "/tmf-api/customerBillManagement/v4/customerBill": {
-                "post": {
-                    "summary": "TMF678 Commercial Billing Schedule & Invoice Sync",
-                    "operationId": "syncBillingSchedule",
-                    "responses": {"202": {"description": "Accepted for ERP billing"}},
-                }
-            },
-        },
-    }
-
-
 def generate_rlm_metadata_package(
     source_dir: Path,
     output_dir: Path,
@@ -182,6 +155,17 @@ def generate_rlm_metadata_package(
         dm_path = _write_xml(default_dir / "decisionMatrixDefinition" / dm_file, dm_xml)
         decision_matrices.append(dm_path)
 
+    for matrix in snapshot.vlocity_epc_details.get("calculation_matrices", []):
+        dm_name = _api_name(matrix["Name"])
+        dm_xml = _build_decision_matrix_xml(
+            dm_name,
+            matrix["Name"],
+            matrix.get("MatchedFields") or ["AttributeKey"],
+        )
+        dm_file = f"{dm_name}.decisionMatrixDefinition-meta.xml"
+        dm_path = _write_xml(default_dir / "decisionMatrixDefinition" / dm_file, dm_xml)
+        decision_matrices.append(dm_path)
+
     ctx_path = default_dir / "contextDefinitions" / "RISE_TelcoQuoteContext.contextDefinition.json"
     ctx_path.parent.mkdir(parents=True, exist_ok=True)
     ctx_payload = {
@@ -201,117 +185,9 @@ def generate_rlm_metadata_package(
     ctx_path.write_text(json.dumps(ctx_payload, indent=2), encoding="utf-8")
     context_definitions.append(str(ctx_path))
 
-    openapi_path = output_dir / "integrations" / "tmf-bridge-openapi.json"
-    openapi_path.parent.mkdir(parents=True, exist_ok=True)
-    openapi_path.write_text(
-        json.dumps(_build_openapi_bridge_spec(snapshot.estate_name), indent=2),
-        encoding="utf-8",
-    )
-
-    # §6.7 RAML 1.0 + MuleSoft flow XML + DataWeave + Retry/Contract tests
-    raml_path = output_dir / "integrations" / "tmf-bridge.raml"
-    raml_path.write_text(
-        "\n".join(
-            [
-                "#%RAML 1.0",
-                f"title: TELCO RISE TM Forum Integration Bridge - {snapshot.estate_name}",
-                "version: v1",
-                "mediaType: application/json",
-                "/tmf-api/serviceQualificationManagement/v4/checkServiceQualification:",
-                "  post:",
-                (
-                    "    description: TMF645 Pre-Quote Serviceability Check "
-                    "(On-Net / Near-Net / Off-Net)"
-                ),
-                "    responses:",
-                "      200:",
-                "        description: Serviceability qualification outcome and build distance",
-                "/tmf-api/customerBillManagement/v4/customerBill:",
-                "  post:",
-                "    description: TMF678 Commercial Billing Schedule and Invoice Sync",
-                "    responses:",
-                "      202:",
-                "        description: Billing schedule accepted by ERP",
-                "",
-            ]
-        ),
-        encoding="utf-8",
-    )
-
-    mulesoft_dir = output_dir / "integrations" / "mulesoft"
-    mulesoft_dir.mkdir(parents=True, exist_ok=True)
-
-    mule_flow_path = mulesoft_dir / "tmf645-feasibility-flow.xml"
-    mule_flow_path.write_text(
-        "\n".join(
-            [
-                '<?xml version="1.0" encoding="UTF-8"?>',
-                '<mule xmlns="http://www.mulesoft.org/schema/mule/core">',
-                '  <flow name="rise-tmf645-feasibility-flow">',
-                '    <until-successful maxRetries="3" millisBetweenRetries="2000">',
-                (
-                    '      <logger level="INFO" '
-                    'message="Dispatching TMF645 qualification to Operator OSS"/>'
-                ),
-                "    </until-successful>",
-                "    <error-handler>",
-                '      <on-error-propagate enableNotifications="true" logException="true">',
-                '        <logger level="ERROR" message="Route failed TMF645 request to DLQ"/>',
-                "      </on-error-propagate>",
-                "    </error-handler>",
-                "  </flow>",
-                "</mule>",
-                "",
-            ]
-        ),
-        encoding="utf-8",
-    )
-
-    dwl_path = mulesoft_dir / "transform-offer.dwl"
-    dwl_path.write_text(
-        "\n".join(
-            [
-                "%dw 2.0",
-                "output application/json",
-                "---",
-                "{",
-                '  estate: "' + snapshot.estate_name + '",',
-                "  tmfApi: 'TMF645',",
-                "  quoteId: payload.quoteId,",
-                "  siteCount: payload.siteCount default 1,",
-                "  distanceKm: payload.distanceKm default 0",
-                "}",
-                "",
-            ]
-        ),
-        encoding="utf-8",
-    )
-
-    contract_tests_path = mulesoft_dir / "contract-tests.json"
-    contract_tests_path.write_text(
-        json.dumps(
-            {
-                "suite": "TM Forum Bridge Contract Tests",
-                "tests": [
-                    {
-                        "id": "CT-TMF645-01",
-                        "endpoint": (
-                            "/tmf-api/serviceQualificationManagement/v4/checkServiceQualification"
-                        ),
-                        "expected_status": 200,
-                        "required_fields": ["serviceabilityTier", "buildDistanceKm"],
-                    },
-                    {
-                        "id": "CT-TMF678-02",
-                        "endpoint": "/tmf-api/customerBillManagement/v4/customerBill",
-                        "expected_status": 202,
-                        "retry_policy": {"max_retries": 3, "backoff": "exponential"},
-                    },
-                ],
-            },
-            indent=2,
-        ),
-        encoding="utf-8",
+    bridge = generate_bss_bridge_contracts(
+        snapshot.estate_name,
+        output_dir / "integrations",
     )
 
     # §6.9 Reporting Migration Plan
@@ -329,8 +205,9 @@ def generate_rlm_metadata_package(
         expression_sets=expression_sets,
         decision_matrices=decision_matrices,
         context_definitions=context_definitions,
-        openapi_specs=[str(openapi_path)],
-        raml_specs=[str(raml_path)],
-        mulesoft_artifacts=[str(mule_flow_path), str(dwl_path), str(contract_tests_path)],
+        openapi_specs=[bridge.openapi_path],
+        raml_specs=[bridge.raml_path],
+        mulesoft_artifacts=bridge.mulesoft_artifacts,
+        split_horizon_guard_path=bridge.split_horizon_guard_path,
         reporting_plan_path=str(reporting_path),
     )

@@ -1,0 +1,71 @@
+{
+  "estate_name": "EuroNet B2B SFI - Vlocity Communications Cloud Estate",
+  "records": [
+    {
+      "Id": "01tSFI0000001001",
+      "ProductCode": "SFI-SDWAN-OFFER",
+      "Name": "Managed Enterprise SD-WAN & Fiber Offer",
+      "Family": "SFI Enterprise Connectivity",
+      "IsActive": true,
+      "ListPrice": 1450.0,
+      "SBQQ__ChargeType__c": "Recurring",
+      "SBQQ__SubscriptionTerm__c": 36,
+      "vlocity_cmt__ObjectTypeId__c": "OBJ_SDWAN_OFFER"
+    },
+    {
+      "Id": "01tSFI0000001002",
+      "ProductCode": "SFI-EDGE-APPLIANCE",
+      "Name": "Managed uCPE Edge Appliance",
+      "Family": "SFI Enterprise Connectivity",
+      "IsActive": true,
+      "ListPrice": 280.0,
+      "SBQQ__ChargeType__c": "Recurring",
+      "SBQQ__SubscriptionTerm__c": 36,
+      "vlocity_cmt__ObjectTypeId__c": "OBJ_MANAGED_CPE"
+    },
+    {
+      "Id": "01tSFI0000001003",
+      "ProductCode": "SFI-FIBER-ACCESS",
+      "Name": "Dedicated Optical Access Tail",
+      "Family": "SFI Enterprise Connectivity",
+      "IsActive": true,
+      "ListPrice": 620.0,
+      "SBQQ__ChargeType__c": "Recurring",
+      "SBQQ__SubscriptionTerm__c": 36,
+      "vlocity_cmt__ObjectTypeId__c": "OBJ_ACCESS_TAIL"
+    },
+    {
+      "Id": "01tSFI0000001004",
+      "ProductCode": "SFI-SASE-SEC",
+      "Name": "Cloud SASE Security Add-On",
+      "Family": "SFI Enterprise Connectivity",
+      "IsActive": true,
+      "ListPrice": 210.0,
+      "SBQQ__ChargeType__c": "Recurring",
+      "SBQQ__SubscriptionTerm__c": 36,
+      "vlocity_cmt__ObjectTypeId__c": "OBJ_SECURITY_ADDON"
+    },
+    {
+      "Id": "01tSFI0000001005",
+      "ProductCode": "SFI-INSTALL-NRC",
+      "Name": "Enterprise Site Activation NRC",
+      "Family": "SFI Enterprise Connectivity",
+      "IsActive": true,
+      "ListPrice": 1800.0,
+      "SBQQ__ChargeType__c": "One-Time",
+      "SBQQ__SubscriptionTerm__c": null,
+      "vlocity_cmt__ObjectTypeId__c": "OBJ_INSTALL_NRC"
+    },
+    {
+      "Id": "01tSFI0000001099",
+      "ProductCode": "SFI-LEGACY-MPLS-2G",
+      "Name": "Legacy Frame Relay MPLS Legacy Offer",
+      "Family": "Legacy Voice & MPLS",
+      "IsActive": false,
+      "ListPrice": 990.0,
+      "SBQQ__ChargeType__c": "Recurring",
+      "SBQQ__SubscriptionTerm__c": 12,
+      "vlocity_cmt__ObjectTypeId__c": "OBJ_LEGACY_MPLS"
+    }
+  ]
+}

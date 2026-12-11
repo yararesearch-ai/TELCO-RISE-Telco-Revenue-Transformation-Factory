@@ -70,6 +70,22 @@ def build_rlm_sales_transaction_payload(scenario: QuoteScenario) -> dict[str, An
     }
 
 
+def build_sfi_cart_payload(scenario: QuoteScenario) -> dict[str, Any]:
+    """Build a normalized SFI / Industries Cart API payload (`CPQAppHandler`)."""
+    return {
+        "cartName": scenario.name,
+        "currencyCode": scenario.currency,
+        "items": [
+            {
+                "itemId": line.sku,
+                "quantity": int(Decimal(line.quantity)),
+                "attributes": line.selected_attributes,
+            }
+            for line in scenario.lines
+        ],
+    }
+
+
 def build_cpq_quote_payload(scenario: QuoteScenario) -> dict[str, Any]:
     """Build a normalized CPQ QuoteModel API payload for `SBQQ.ServiceRouter`."""
     return {
@@ -162,13 +178,17 @@ class LiveDualOrgRunner:
         source_org: str,
         target_org: str,
         tolerance_amount: Decimal = Decimal("0.01"),
+        source_engine: str = "cpq",
     ) -> ScenarioAssuranceOutcome:
         """Execute `scenario` on both orgs and diff resulting MRC/NRC/TCV with Decimal."""
-        cpq_resp = self._invoke_rest_action(
-            source_org,
-            "/services/apexrest/rise/v1/cpq-quote-eval",
-            build_cpq_quote_payload(scenario),
-        )
+        if source_engine.lower() == "sfi":
+            source_endpoint = "/services/apexrest/vlocity_cmt/v2/cpq/carts"
+            source_payload = build_sfi_cart_payload(scenario)
+        else:
+            source_endpoint = "/services/apexrest/rise/v1/cpq-quote-eval"
+            source_payload = build_cpq_quote_payload(scenario)
+
+        cpq_resp = self._invoke_rest_action(source_org, source_endpoint, source_payload)
         rlm_resp = self._invoke_rest_action(
             target_org,
             "/services/data/v62.0/connect/rev/sales-transaction/actions/place",

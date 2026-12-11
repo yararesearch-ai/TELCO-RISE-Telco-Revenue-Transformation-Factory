@@ -122,6 +122,44 @@ def evaluate_quote_snapshot(
                 unit_price = _DIA_RATE_MATRIX[(bw, zone)]
                 applied_rules.append("DIA Bandwidth Tier Lookup Pricing")
 
+        # SFI / Vlocity CalculationMatrix lookup
+        for mat in snapshot.vlocity_epc_details.get("calculation_matrices", []):
+            if line.sku not in mat.get("TargetSKUs", []):
+                continue
+            fields = mat.get("MatchedFields", [])
+            for row in mat.get("Rows", []):
+                if all(
+                    str(line.selected_attributes.get(f, "")) == str(row.get(f, ""))
+                    for f in fields
+                ):
+                    unit_price = Decimal(str(row.get("UnitMRC", unit_price)))
+                    applied_rules.append(f"SFI CalculationMatrix: {mat['Name']}")
+                    break
+
+        # Custom/Ingested Rate Card matrix_rows lookup (LookupQueries)
+        for lq in snapshot.lookup_queries:
+            rows = lq.get("matrix_rows", [])
+            if not rows:
+                continue
+            fields = lq.get("matched_fields", [])
+            is_base = line.sku in lq.get("target_skus", [])
+            is_install = line.sku == lq.get("install_sku")
+            if not (is_base or is_install):
+                continue
+            for row in rows:
+                if all(
+                    str(line.selected_attributes.get(f, "")) == str(row.get(f, ""))
+                    for f in fields
+                ):
+                    raw_val = (
+                        row.get("NRC", "0.00")
+                        if is_install
+                        else row.get("Effective_MRC", row.get("MRC", "0.00"))
+                    )
+                    unit_price = Decimal(str(raw_val))
+                    applied_rules.append(f"Rate Card Matrix: {lq['Name']}")
+                    break
+
         gross_unit = unit_price
         slab_pct, sched_name = _discount_slab_pct(snapshot, line.sku, scenario.site_count)
         effective_line_disc = max(slab_pct, line.requested_discount_pct)
@@ -161,14 +199,20 @@ def evaluate_quote_snapshot(
                 applied_rules.append("EuroConnectQCP: Strategic Margin Floor")
 
         qty = line.quantity
+        overage_charge = Decimal("0.00")
+        if line.usage_units > line.included_pool_units and line.overage_unit_rate > Decimal("0"):
+            overage_units = line.usage_units - line.included_pool_units
+            overage_charge = _q(overage_units * line.overage_unit_rate)
+            applied_rules.append("NaaS / IoT Pooled Usage Overage Rating")
+
         if charge_type == "one-time":
             line_mrc = Decimal("0.00")
-            line_nrc = _q(net_unit * qty)
-            gross_tcv += _q(gross_unit * qty)
+            line_nrc = _q(net_unit * qty + overage_charge)
+            gross_tcv += _q(gross_unit * qty + overage_charge)
         else:
-            line_mrc = _q(net_unit * qty)
+            line_mrc = _q(net_unit * qty + overage_charge)
             line_nrc = Decimal("0.00")
-            gross_tcv += _q(gross_unit * qty * Decimal(scenario.term_months))
+            gross_tcv += _q((gross_unit * qty + overage_charge) * Decimal(scenario.term_months))
 
         total_mrc += line_mrc
         total_nrc += line_nrc

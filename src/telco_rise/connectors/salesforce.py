@@ -420,5 +420,7 @@ def write_snapshot_dir(snapshot: EstateSnapshot, target_dir: Path) -> None:
             "custom_objects": snapshot.custom_objects,
         },
     }
+    if snapshot.vlocity_epc_details:
+        files["vlocity_epc.json"] = snapshot.vlocity_epc_details
     for filename, content in files.items():
         (target_dir / filename).write_text(json.dumps(content, indent=2), encoding="utf-8")

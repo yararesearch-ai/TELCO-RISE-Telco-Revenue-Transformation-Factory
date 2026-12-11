@@ -1,0 +1,6 @@
+Site_Zone,Bandwidth_Mbps,Term_Months,MRC,NRC,Carrier_Tail_Markup
+Metro_OnNet,1000,36,890.00,500.00,0.00
+Metro_OnNet,10000,36,2450.00,1200.00,0.00
+Regional_NearNet,1000,36,1190.00,2500.00,150.00
+Regional_OffNet,1000,36,1540.00,3200.00,420.00
+Metro_OnNet,1000,12,1050.00,900.00,0.00

@@ -29,6 +29,9 @@ class ScenarioLine(BaseModel):
     quantity: Decimal = Field(gt=Decimal("0"))
     selected_attributes: dict[str, str] = Field(default_factory=dict)
     requested_discount_pct: Decimal = Field(default=Decimal("0"), ge=Decimal("0"))
+    usage_units: Decimal = Field(default=Decimal("0"), ge=Decimal("0"))
+    included_pool_units: Decimal = Field(default=Decimal("0"), ge=Decimal("0"))
+    overage_unit_rate: Decimal = Field(default=Decimal("0"), ge=Decimal("0"))
 
 
 class ExternalServiceStubs(BaseModel):

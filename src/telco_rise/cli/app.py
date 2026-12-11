@@ -1,5 +1,9 @@
 """Repo-owned `rise` CLI wrapping TELCO RISE core services."""
 
+import json
+import os
+import shutil
+import sys
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Annotated
@@ -11,12 +15,14 @@ from rich.table import Table
 from telco_rise import __version__
 from telco_rise.agents import run_agent_workforce
 from telco_rise.architect import (
+    generate_bss_bridge_contracts,
     generate_target_architecture,
     render_architecture_markdown,
 )
 from telco_rise.connectors import (
     SalesforceCLIConnector,
     SalesforceCLIError,
+    SfiExtractor,
     write_snapshot_dir,
 )
 from telco_rise.deployment import (
@@ -28,6 +34,7 @@ from telco_rise.deployment import (
 from telco_rise.discovery import (
     discover_estate,
     discover_snapshot,
+    load_estate_snapshot,
     render_html_graph,
     render_markdown_report,
 )
@@ -46,8 +53,13 @@ from telco_rise.innovation import (
     list_innovation_packs,
     render_twin_markdown,
 )
-from telco_rise.mapping import build_mapping_plan
+from telco_rise.mapping import (
+    build_mapping_plan,
+    consolidate_multi_org_estates,
+    ingest_rate_card_csv,
+)
 from telco_rise.metadata_gen import generate_rlm_metadata_package
+from telco_rise.modernisation import assess_sfi_managed_to_core_runtime
 from telco_rise.reconciliation import reconcile_contracts_and_billing
 from telco_rise.registry import DEFAULT_REGISTRY_PATH, MigrationRegistry
 from telco_rise.schemas.equivalence import EquivalenceStatus
@@ -89,6 +101,13 @@ def discover(
             help="Read-only Salesforce CLI org alias (`sf`) to query instead of a local directory.",
         ),
     ] = None,
+    source_type: Annotated[
+        str,
+        typer.Option(
+            "--source-type",
+            help="Source org extractor type when using --org (`cpq` or `sfi`).",
+        ),
+    ] = "cpq",
     export_snapshot: Annotated[
         Path | None,
         typer.Option(
@@ -138,7 +157,10 @@ def discover(
     """Scan a CPQ snapshot or live `sf` org and build its dependency graph."""
     try:
         if org:
-            snapshot = SalesforceCLIConnector().extract_snapshot(org)
+            if source_type.lower() == "sfi":
+                snapshot = SfiExtractor().extract_sfi_snapshot(org)
+            else:
+                snapshot = SalesforceCLIConnector().extract_snapshot(org)
             if export_snapshot:
                 write_snapshot_dir(snapshot, export_snapshot)
             graph = discover_snapshot(snapshot, family_filter=family)
@@ -590,6 +612,13 @@ def architect(
         Path | None,
         typer.Option("--report", "-r", help="Write Markdown architecture blueprint here."),
     ] = None,
+    bridge_dir: Annotated[
+        Path | None,
+        typer.Option(
+            "--bridge-dir",
+            help="Emit full TMF620-TMF679 BSS Bridge OpenAPI/RAML/MuleSoft contracts here.",
+        ),
+    ] = None,
     as_json: Annotated[
         bool,
         typer.Option("--json", help="Print TargetArchitectureSpec JSON to stdout."),
@@ -606,6 +635,12 @@ def architect(
     _write_output(output, json_payload)
     if report:
         _write_output(report, render_architecture_markdown(spec))
+    if bridge_dir:
+        bridge = generate_bss_bridge_contracts(spec.estate_name, bridge_dir)
+        console.print(
+            f"[green]BSS Bridge Contracts emitted[/green] -> {bridge_dir} "
+            f"({len(bridge.covered_tmf_apis)} TM Forum APIs)"
+        )
 
     if as_json:
         typer.echo(json_payload)
@@ -1144,6 +1179,164 @@ def workshop(
         f"MVP Criteria Verified: {len(pack.mvp_scorecard)} | "
         f"Practice Offerings: {len(pack.practice_offerings)}"
     )
+
+
+@app.command("ingest-rates")
+def ingest_rates(
+    csv_path: Annotated[
+        Path,
+        typer.Argument(help="Path to custom CPQ / spreadsheet CSV rate card."),
+    ] = Path("synthetic-data/fiberco-rates/rate_card.csv"),
+    sku: Annotated[
+        str,
+        typer.Option("--sku", help="Commercial Offer SKU code to generate."),
+    ] = "FIBER-CUSTOM-DIA",
+    name: Annotated[
+        str,
+        typer.Option("--name", help="Commercial Offer name."),
+    ] = "Regional Fiber Custom Rate Card Offer",
+    family: Annotated[
+        str,
+        typer.Option("--family", "-f", help="Target product family name."),
+    ] = "Fiber & Wholesale",
+    output_dir: Annotated[
+        Path,
+        typer.Option(
+            "--output-dir",
+            "-o",
+            help="Directory to write canonical EstateSnapshot JSON.",
+        ),
+    ] = Path(".agent-runtime/custom-rate-snapshot"),
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Print RateCardIngestResult JSON to stdout."),
+    ] = False,
+) -> None:
+    """Ingest a CSV rate card into an EstateSnapshot + DecisionMatrix RLM plan."""
+    try:
+        res = ingest_rate_card_csv(
+            csv_path=csv_path,
+            output_dir=output_dir,
+            sku=sku,
+            offer_name=name,
+            family=family,
+        )
+    except (FileNotFoundError, ValueError) as exc:
+        typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(res.model_dump_json(indent=2))
+        return
+
+    console.print(
+        f"[bold cyan]RISE Ingest Rates[/bold cyan] - {res.offer_sku} "
+        f"({res.row_count} rows, fields: {', '.join(res.matched_fields)}) -> {res.output_dir}"
+    )
+
+
+@app.command("consolidate")
+def consolidate_orgs(
+    source_dirs: Annotated[
+        list[Path],
+        typer.Argument(help="Two or more estate snapshot directories to consolidate."),
+    ],
+    family: Annotated[
+        str | None,
+        typer.Option("--family", "-f", help="Optional product family filter."),
+    ] = None,
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", "-o", help="Write FederatedConsolidationPlan JSON here."),
+    ] = None,
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Print FederatedConsolidationPlan JSON to stdout."),
+    ] = False,
+) -> None:
+    """Deduplicate multi-org / M&A estates into Global TMF620 + Local Rate Overlays."""
+    try:
+        plan = consolidate_multi_org_estates(source_dirs, family_filter=family)
+    except (FileNotFoundError, NotADirectoryError, ValueError) as exc:
+        typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+    json_payload = plan.model_dump_json(indent=2)
+    _write_output(output, json_payload)
+    if as_json:
+        typer.echo(json_payload)
+        return
+
+    console.print(
+        f"[bold cyan]RISE Federated Consolidation[/bold cyan] - "
+        f"Orgs: {', '.join(plan.source_orgs)} | "
+        f"Global SKUs: {plan.global_master_count} | "
+        f"Duplicate Clusters: {plan.duplicate_clusters_count}"
+    )
+
+
+@app.command("modernize-sfi")
+def modernize_sfi_core(
+    source_dir: Annotated[
+        Path,
+        typer.Argument(help="Path to an SFI / Vlocity CME snapshot directory."),
+    ] = Path("synthetic-data/sfi-enterprise"),
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Print SfiCoreRuntimeReport JSON to stdout."),
+    ] = False,
+) -> None:
+    """Assess SFI Managed Package -> Core Communications Cloud & Standard OmniStudio Runtime."""
+    try:
+        snap = load_estate_snapshot(source_dir)
+        report = assess_sfi_managed_to_core_runtime(snap)
+    except (FileNotFoundError, NotADirectoryError) as exc:
+        typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(report.model_dump_json(indent=2))
+        return
+
+    console.print(
+        f"[bold cyan]RISE SFI Core Runtime[/bold cyan] - {report.estate_name} | "
+        f"Active Migrate: {report.active_components_to_migrate} | "
+        f"Retire: {report.retire_candidates_count}"
+    )
+
+
+@app.command()
+def doctor(
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Print environment health JSON to stdout."),
+    ] = False,
+) -> None:
+    """Check Python toolchain, Salesforce CLI, pinned upstream SHA, and configured backends."""
+    pin_path = Path("upstream/foundations-pin.json")
+    pin_sha = None
+    if pin_path.exists():
+        pin_sha = json.loads(pin_path.read_text(encoding="utf-8")).get("pinned_commit_sha")
+
+    diag = {
+        "python_version": ".".join(str(v) for v in sys.version_info[:3]),
+        "uv_available": shutil.which("uv") is not None,
+        "sf_cli_available": shutil.which("sf") is not None,
+        "upstream_foundations_pinned_sha": pin_sha,
+        "postgres_configured": bool(os.environ.get("RISE_DATABASE_URL")),
+        "credential_key_configured": bool(os.environ.get("RISE_CREDENTIAL_KEY")),
+        "llm_provider_configured": any(
+            bool(os.environ.get(k))
+            for k in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY")
+        ),
+    }
+    if as_json:
+        typer.echo(json.dumps(diag, indent=2))
+        return
+
+    console.print("[bold cyan]TELCO RISE Doctor[/bold cyan]")
+    for key, val in diag.items():
+        console.print(f"  - {key}: [bold]{val}[/bold]")
 
 
 def main() -> None:

@@ -1,0 +1,86 @@
+{
+  "scenarios": [
+    {
+      "scenario_id": "SFI-SCEN-001",
+      "name": "3-Site 5Gbps OnNet SD-WAN + SASE Bundle",
+      "customer_segment": "Enterprise",
+      "currency": "EUR",
+      "term_months": 36,
+      "site_count": 3,
+      "lines": [
+        {
+          "sku": "SFI-SDWAN-OFFER",
+          "quantity": "3",
+          "requested_discount_pct": "0",
+          "selected_attributes": {
+            "SFI_BANDWIDTH_GBPS": "5",
+            "SFI_ACCESS_TYPE": "OnNet_Fiber",
+            "SFI_RESILIENCY_TIER": "Single_Homed"
+          }
+        },
+        {
+          "sku": "SFI-EDGE-APPLIANCE",
+          "quantity": "3",
+          "requested_discount_pct": "0",
+          "selected_attributes": {}
+        },
+        {
+          "sku": "SFI-FIBER-ACCESS",
+          "quantity": "3",
+          "requested_discount_pct": "0",
+          "selected_attributes": {}
+        },
+        {
+          "sku": "SFI-SASE-SEC",
+          "quantity": "3",
+          "requested_discount_pct": "0",
+          "selected_attributes": {}
+        },
+        {
+          "sku": "SFI-INSTALL-NRC",
+          "quantity": "3",
+          "requested_discount_pct": "0",
+          "selected_attributes": {}
+        }
+      ]
+    },
+    {
+      "scenario_id": "SFI-SCEN-002",
+      "name": "Single-Site Dual-Homed 1Gbps OffNet Carrier Quote",
+      "customer_segment": "Enterprise",
+      "currency": "EUR",
+      "term_months": 36,
+      "site_count": 1,
+      "lines": [
+        {
+          "sku": "SFI-SDWAN-OFFER",
+          "quantity": "1",
+          "requested_discount_pct": "0",
+          "selected_attributes": {
+            "SFI_BANDWIDTH_GBPS": "1",
+            "SFI_ACCESS_TYPE": "OffNet_Carrier",
+            "SFI_RESILIENCY_TIER": "Dual_Homed"
+          }
+        },
+        {
+          "sku": "SFI-EDGE-APPLIANCE",
+          "quantity": "2",
+          "requested_discount_pct": "0",
+          "selected_attributes": {}
+        },
+        {
+          "sku": "SFI-FIBER-ACCESS",
+          "quantity": "1",
+          "requested_discount_pct": "0",
+          "selected_attributes": {}
+        },
+        {
+          "sku": "SFI-INSTALL-NRC",
+          "quantity": "1",
+          "requested_discount_pct": "0",
+          "selected_attributes": {}
+        }
+      ]
+    }
+  ]
+}

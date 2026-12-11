@@ -9,6 +9,8 @@
 		DigitalMigrationTwin,
 		EstateGraph,
 		EstateNode,
+		ExecutionEvent,
+		FederatedConsolidationPlan,
 		InnovationPack,
 		ReconciliationReport,
 		RegistryRecord,
@@ -28,7 +30,58 @@
 		| 'dro'
 		| 'reconcile'
 		| 'innovate'
-		| 'agents';
+		| 'agents'
+		| 'about';
+
+	const MIGRATION_PATHS: Array<{
+		id: string;
+		tag: string;
+		title: string;
+		summary: string;
+	}> = [
+		{
+			id: 'Path 1',
+			tag: 'CPQ + Billing',
+			title: 'SF CPQ to Core RLM + DRO',
+			summary: 'Converts SBQQ Price Rules, QCP JS, and Product Rules into PCM, Pricing Procedures, and DRO.'
+		},
+		{
+			id: 'Path 2',
+			tag: 'Vlocity CME',
+			title: 'SFI Managed to Core RLM',
+			summary: 'Translates vlocity_cmt EPC, Context Rules, and OM plans into native Revenue Cloud objects.'
+		},
+		{
+			id: 'Path 3',
+			tag: 'Industries Core',
+			title: 'SFI to Standard OmniStudio',
+			summary: 'Assesses OmniScripts, DataRaptors, and FlexCards for Standard OmniStudio runtime parity.'
+		},
+		{
+			id: 'Path 4',
+			tag: 'Rate Cards',
+			title: 'Spreadsheets & Custom CPQ',
+			summary: 'Ingests CSV telecom rate cards and custom calculators into RLM Decision Matrices.'
+		},
+		{
+			id: 'Path 5',
+			tag: 'M&A Federation',
+			title: 'Multi-Org Consolidation',
+			summary: 'Deduplicates 4-10 country orgs into a Global TMF620 core plus localized OpCo overlays.'
+		},
+		{
+			id: 'Path 6',
+			tag: 'Hybrid Bridge',
+			title: 'Legacy BSS Coexistence',
+			summary: 'Keeps Amdocs/Netcracker OCS billing intact via TMF620-TMF679 OpenAPI/RAML contracts.'
+		},
+		{
+			id: 'Path 7',
+			tag: 'Next-Gen',
+			title: 'NaaS, CAMARA & Agentforce',
+			summary: 'Models pooled/burst usage rating, wholesale splits, and deterministic Agentforce actions.'
+		}
+	];
 
 	let activeView = $state<ViewId>('roi');
 	let colorMode = $state<'dark' | 'light'>('dark');
@@ -50,9 +103,15 @@
 	let agentsReport = $state<AgentWorkforceReport | null>(null);
 	let scenarioLibrary = $state<TelecomScenarioLibraryReport | null>(null);
 	let workshopPack = $state<CustomerWorkshopPack | null>(null);
+	let federatedPlan = $state<FederatedConsolidationPlan | null>(null);
+	let executionEvents = $state<ExecutionEvent[]>([]);
+	let workspaceMode = $state<'all' | 'executive' | 'engineering'>('all');
 	let selectedPattern = $state('hybrid_bridge');
 	let drawerOpen = $state(false);
 	let mobileDrawer = $state<HTMLDialogElement | null>(null);
+
+	const EXEC_VIEWS = new Set<ViewId>(['roi', 'architect', 'assure', 'reconcile', 'innovate']);
+	const ENG_VIEWS = new Set<ViewId>(['graph', 'registry', 'assure', 'bundle', 'dro', 'agents']);
 
 	const NAV_GROUPS: Array<{ title: string; items: Array<[ViewId, string]> }> = [
 		{
@@ -81,6 +140,17 @@
 			]
 		}
 	];
+
+	const visibleNavGroups = $derived(
+		NAV_GROUPS.map((group) => ({
+			title: group.title,
+			items: group.items.filter(([id]) => {
+				if (workspaceMode === 'executive') return EXEC_VIEWS.has(id);
+				if (workspaceMode === 'engineering') return ENG_VIEWS.has(id);
+				return true;
+			})
+		})).filter((g) => g.items.length > 0)
+	);
 
 	function selectView(id: ViewId) {
 		activeView = id;
@@ -118,7 +188,7 @@
 			const droQs = qs
 				? `${qs}&pattern=${encodeURIComponent(selectedPattern)}`
 				: `?pattern=${encodeURIComponent(selectedPattern)}`;
-			const [gRes, rRes, aRes, roiRes, archRes, bunRes, droRes, recRes, pRes, tRes, agRes, libRes, wsRes] =
+			const [gRes, rRes, aRes, roiRes, archRes, bunRes, droRes, recRes, pRes, tRes, agRes, libRes, wsRes, fedRes, evRes] =
 				await Promise.all([
 					fetch(`/api/discover${qs}`),
 					fetch('/api/registry'),
@@ -148,7 +218,15 @@
 						body: JSON.stringify({ family: familyFilter || null })
 					}),
 					fetch('/api/assurance/library'),
-					fetch(`/api/workshop${qs}`)
+					fetch(`/api/workshop${qs}`),
+					fetch('/api/consolidate', {
+						method: 'POST',
+						headers: { 'content-type': 'application/json' },
+						body: JSON.stringify({
+							source_dirs: ['synthetic-data/euroconnect', 'synthetic-data/sfi-enterprise']
+						})
+					}),
+					fetch('/api/observability/events?limit=15')
 				]);
 			if (!gRes.ok) throw new Error('Failed to load discovery graph from API.');
 			graph = await gRes.json();
@@ -164,6 +242,8 @@
 			agentsReport = agRes.ok ? await agRes.json() : null;
 			scenarioLibrary = libRes.ok ? await libRes.json() : null;
 			workshopPack = wsRes.ok ? await wsRes.json() : null;
+			federatedPlan = fedRes.ok ? await fedRes.json() : null;
+			executionEvents = evRes.ok ? await evRes.json() : [];
 		} catch (err) {
 			errorMsg = err instanceof Error ? err.message : 'Unable to reach TELCO RISE API.';
 		} finally {
@@ -271,6 +351,22 @@
 				</div>
 			</div>
 			<div class="flex flex-wrap items-center gap-2">
+				<div role="group" aria-label="Workspace mode" class="inline-flex rounded-md border border-border bg-background p-0.5 text-xs">
+					{#each [['all', 'All'], ['executive', 'Executive'], ['engineering', 'Engineering']] as [mode, modeLabel]}
+						<button
+							type="button"
+							aria-pressed={workspaceMode === mode}
+							onclick={() => (workspaceMode = mode as 'all' | 'executive' | 'engineering')}
+							class={`rounded px-2.5 py-1 font-medium transition-colors ${
+								workspaceMode === mode
+									? 'bg-primary text-primary-foreground'
+									: 'text-muted-foreground hover:text-foreground'
+							}`}
+						>
+							{modeLabel}
+						</button>
+					{/each}
+				</div>
 				<label class="text-xs text-muted-foreground" for="family-filter">Family</label>
 				<input
 					id="family-filter"
@@ -330,7 +426,7 @@
 			</button>
 		</div>
 		<nav aria-label="Mobile Control Tower Sections" class="space-y-4">
-			{#each NAV_GROUPS as group}
+			{#each visibleNavGroups as group}
 				<div>
 					<div class="px-2 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
 						{group.title}
@@ -353,51 +449,89 @@
 					</div>
 				</div>
 			{/each}
+			<div class="border-t border-sidebar-border pt-3">
+				<button
+					type="button"
+					aria-current={activeView === 'about' ? 'page' : undefined}
+					onclick={() => selectView('about')}
+					class={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors ${
+						activeView === 'about'
+							? 'bg-primary/12 font-semibold text-primary'
+							: 'text-sidebar-foreground/85 hover:bg-muted/70 hover:text-foreground'
+					}`}
+				>
+					<svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+						<circle cx="12" cy="12" r="10" />
+						<path d="M12 16v-4M12 8h.01" />
+					</svg>
+					<span>About TELCO RISE</span>
+				</button>
+			</div>
 		</nav>
 	</dialog>
 
 	<div class="mx-auto flex w-full max-w-[1440px] flex-1">
 		<aside
 			aria-label="Control Tower Left Navigation"
-			class="hidden w-64 shrink-0 border-r border-border bg-sidebar/70 px-3 py-5 md:block"
+			class="hidden w-64 shrink-0 border-r border-border bg-sidebar/70 px-3 py-4 md:block"
 		>
-			<nav aria-label="Control Tower Sections" class="sticky top-20 space-y-5">
-				{#each NAV_GROUPS as group}
-					<div>
-						<div class="px-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-							{group.title}
+			<nav aria-label="Control Tower Sections" class="sticky top-20 flex min-h-[calc(100dvh-7rem)] flex-col justify-between gap-4">
+				<div class="space-y-4">
+					{#each visibleNavGroups as group}
+						<div>
+							<div class="px-2.5 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+								{group.title}
+							</div>
+							<ul class="space-y-0.5">
+								{#each group.items as [id, label]}
+									<li>
+										<button
+											type="button"
+											aria-current={activeView === id ? 'page' : undefined}
+											onclick={() => selectView(id)}
+											class={`w-full rounded-md border-l-2 px-3 py-1.5 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+												activeView === id
+													? 'border-primary bg-primary/12 font-semibold text-primary'
+													: 'border-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground'
+											}`}
+										>
+											{label}
+										</button>
+									</li>
+								{/each}
+							</ul>
 						</div>
-						<ul class="space-y-1">
-							{#each group.items as [id, label]}
-								<li>
-									<button
-										type="button"
-										aria-current={activeView === id ? 'page' : undefined}
-										onclick={() => selectView(id)}
-										class={`w-full rounded-md border-l-2 px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
-											activeView === id
-												? 'border-primary bg-primary/12 font-semibold text-primary'
-												: 'border-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground'
-										}`}
-									>
-										{label}
-									</button>
-								</li>
-							{/each}
-						</ul>
-					</div>
-				{/each}
+					{/each}
+				</div>
+				<div class="mt-auto border-t border-sidebar-border pt-2.5">
+					<button
+						type="button"
+						aria-current={activeView === 'about' ? 'page' : undefined}
+						onclick={() => selectView('about')}
+						class={`flex w-full items-center gap-2 rounded-md border-l-2 px-3 py-1.5 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+							activeView === 'about'
+								? 'border-primary bg-primary/12 font-semibold text-primary'
+								: 'border-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground'
+						}`}
+					>
+						<svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+							<circle cx="12" cy="12" r="10" />
+							<path d="M12 16v-4M12 8h.01" />
+						</svg>
+						<span>About TELCO RISE</span>
+					</button>
+				</div>
 			</nav>
 		</aside>
 
-		<main class="min-w-0 flex-1 px-4 py-6 md:px-6">
+		<main class={`min-w-0 flex-1 px-4 md:px-6 ${activeView === 'about' ? 'py-3' : 'py-6'}`}>
 		{#if errorMsg}
 			<div role="alert" class="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">
 				{errorMsg} Start the backend with <code>uv run rise-api</code>.
 			</div>
 		{/if}
 
-		{#if graph}
+		{#if graph && activeView !== 'about'}
 			<section class="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
 				<div class="rounded-lg border border-border bg-card p-4 shadow-xs">
 					<div class="text-xs text-muted-foreground">Discovered Components</div>
@@ -630,6 +764,12 @@
 						<strong>Rollout:</strong> {arch.rollout_pattern}
 					</p>
 					<p class="mt-2 text-sm text-foreground/90">{arch.platform_rationale}</p>
+					{#if federatedPlan}
+						<p class="mt-3 rounded border border-border/70 bg-background/60 p-2.5 text-xs text-muted-foreground">
+							<strong class="text-primary">Multi-Org Consolidation ({federatedPlan.source_orgs.join(' + ')}):</strong>
+							{federatedPlan.global_master_count} Global TMF620 offers, {federatedPlan.duplicate_clusters_count} duplicate cluster(s) merged.
+						</p>
+					{/if}
 				</div>
 
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -969,7 +1109,107 @@
 						</div>
 					</div>
 				{/if}
+
+				{#if executionEvents.length}
+					<div class="rounded-lg border border-border bg-card p-4 shadow-xs">
+						<h3 class="text-sm font-semibold text-primary">
+							Live Execution Traces & Audit Events (§11.1)
+						</h3>
+						<div class="mt-2 space-y-1.5 font-mono text-xs">
+							{#each executionEvents.slice(0, 8) as ev}
+								<div class="flex flex-wrap items-center justify-between gap-2 rounded border border-border/60 bg-background/60 px-2.5 py-1.5">
+									<span class="text-foreground">{ev.operation}</span>
+									<span class="text-muted-foreground">trace:{ev.trace_id} · {ev.status} · {ev.duration_ms}ms</span>
+								</div>
+							{/each}
+						</div>
+					</div>
+				{/if}
 			</div>
+		{:else if activeView === 'about'}
+			<section aria-labelledby="about-heading" class="flex flex-col gap-3">
+				<div class="rounded-lg border border-border bg-card p-4 shadow-xs">
+					<div class="flex flex-wrap items-baseline justify-between gap-2">
+						<h2 id="about-heading" class="text-base font-semibold text-primary">
+							TELCO RISE: Open AI-Led Telecom Revenue Transformation Factory
+						</h2>
+						<span class="rounded bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+							Zero Vendor Lock-In · Decimal Precision · 7 Migration Paths
+						</span>
+					</div>
+					<p class="mt-1 text-xs leading-relaxed text-muted-foreground">
+						TELCO RISE transforms legacy Salesforce CPQ, Vlocity SFI, spreadsheet rate cards, and monolithic BSS estates into native Salesforce Core Revenue Cloud (RLM + DRO). Every source plugs into one canonical hub, keeping deterministic metadata/AST analysis and exact Decimal revenue parity ahead of human-approved deployment.
+					</p>
+
+					<figure class="mt-3 rounded-md border border-border/70 bg-background/60 p-2.5">
+						<svg
+							role="img"
+							aria-labelledby="rise-infographic-title"
+							viewBox="0 0 920 118"
+							class="block h-auto w-full"
+						>
+							<title id="rise-infographic-title">
+								TELCO RISE Hub-and-Spoke Transformation Architecture connecting 7 telco source estates through the canonical EstateGraph and TelcoOfferIR core to Salesforce Revenue Cloud, DRO, TM Forum OpenAPIs, and Decimal equivalence verification.
+							</title>
+							<!-- Source Pillar -->
+							<rect x="4" y="8" width="262" height="102" rx="10" class="fill-card stroke-border" stroke-width="1.5" />
+							<text x="18" y="29" class="fill-primary text-[11px] font-bold">1. SOURCE ESTATES (7 PATHS)</text>
+							<text x="18" y="48" class="fill-foreground text-[11px]">Salesforce CPQ (SBQQ) & Billing</text>
+							<text x="18" y="65" class="fill-foreground text-[11px]">SFI / Vlocity CME & OmniStudio</text>
+							<text x="18" y="82" class="fill-foreground text-[11px]">Excel/CSV Rates & Multi-Org M&A</text>
+							<text x="18" y="99" class="fill-foreground text-[11px]">Legacy BSS (Amdocs / Netcracker)</text>
+
+							<!-- Arrow 1 -->
+							<path d="M274 59 H318" stroke="currentColor" class="text-primary" stroke-width="2" />
+							<polygon points="318,54 328,59 318,64" class="fill-primary" />
+
+							<!-- Canonical Hub Pillar -->
+							<rect x="332" y="4" width="256" height="110" rx="10" class="fill-primary/10 stroke-primary" stroke-width="2" />
+							<text x="460" y="26" text-anchor="middle" class="fill-primary text-[11px] font-bold">2. CANONICAL HUB (DETERMINISTIC)</text>
+							<rect x="348" y="36" width="224" height="22" rx="5" class="fill-card stroke-border" stroke-width="1" />
+							<text x="460" y="51" text-anchor="middle" class="fill-foreground text-[11px] font-semibold">EstateGraph + Static AST + PII Scrub</text>
+							<rect x="348" y="63" width="224" height="22" rx="5" class="fill-card stroke-border" stroke-width="1" />
+							<text x="460" y="78" text-anchor="middle" class="fill-foreground text-[11px] font-semibold">TelcoOfferIR + Decimal Equivalence</text>
+							<text x="460" y="102" text-anchor="middle" class="fill-muted-foreground text-[10px]">Tenant-Scoped Registry & 11-Agent Approvals</text>
+
+							<!-- Arrow 2 -->
+							<path d="M594 59 H638" stroke="currentColor" class="text-primary" stroke-width="2" />
+							<polygon points="638,54 648,59 638,64" class="fill-primary" />
+
+							<!-- Target Pillar -->
+							<rect x="652" y="8" width="264" height="102" rx="10" class="fill-card stroke-border" stroke-width="1.5" />
+							<text x="666" y="29" class="fill-primary text-[11px] font-bold">3. TARGET REVENUE CLOUD</text>
+							<text x="666" y="48" class="fill-foreground text-[11px]">PCM Catalog, Context & Pricing XML</text>
+							<text x="666" y="65" class="fill-foreground text-[11px]">Ordered SFDMU Data + DRO Fulfillment</text>
+							<text x="666" y="82" class="fill-foreground text-[11px]">TMF620-TMF679 Bridge & MuleSoft</text>
+							<text x="666" y="99" class="fill-foreground text-[11px]">NaaS / CAMARA & Agentforce Actions</text>
+						</svg>
+					</figure>
+				</div>
+
+				<div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+					{#each MIGRATION_PATHS as mp}
+						<article class="rounded-lg border border-border bg-card p-3 shadow-xs">
+							<div class="flex items-center justify-between gap-1 text-[11px]">
+								<span class="font-semibold text-primary">{mp.id}</span>
+								<span class="rounded bg-muted px-1.5 py-0.5 text-muted-foreground">{mp.tag}</span>
+							</div>
+							<h3 class="mt-1 text-xs font-semibold text-foreground">{mp.title}</h3>
+							<p class="mt-1 text-[11px] leading-snug text-muted-foreground">{mp.summary}</p>
+						</article>
+					{/each}
+					<article class="rounded-lg border border-primary/40 bg-primary/5 p-3 shadow-xs">
+						<div class="flex items-center justify-between gap-1 text-[11px]">
+							<span class="font-semibold text-primary">Core Guarantees</span>
+							<span class="rounded bg-primary/15 px-1.5 py-0.5 text-primary">CLI · API · MCP</span>
+						</div>
+						<h3 class="mt-1 text-xs font-semibold text-foreground">Built for Production Cutovers</h3>
+						<p class="mt-1 text-[11px] leading-snug text-muted-foreground">
+							Exact Decimal MRC/NRC/TCV verification, tenant-isolated Registry gates, encrypted credentials, and 8 Telco Innovation Packs.
+						</p>
+					</article>
+				</div>
+			</section>
 		{/if}
 		</main>
 	</div>

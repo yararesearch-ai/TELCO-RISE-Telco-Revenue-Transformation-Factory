@@ -12,6 +12,7 @@ from telco_rise.equivalence.live_runner import (
     LiveOrgEquivalenceError,
     build_cpq_quote_payload,
     build_rlm_sales_transaction_payload,
+    build_sfi_cart_payload,
 )
 from telco_rise.equivalence.scenario_library import (
     LibraryScenarioOutcome,
@@ -27,6 +28,7 @@ __all__ = [
     "TelecomScenarioLibraryReport",
     "build_cpq_quote_payload",
     "build_rlm_sales_transaction_payload",
+    "build_sfi_cart_payload",
     "evaluate_equivalence",
     "evaluate_quote_snapshot",
     "evaluate_telecom_scenario_library",

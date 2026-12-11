@@ -116,6 +116,8 @@ def _collect_offer_attributes(
     offer_skus: set[str],
 ) -> list[AttributeIR]:
     found_codes: set[str] = set()
+    matrix_codes: set[str] = set()
+    sample_values: dict[str, set[str]] = {}
     lq_by_id = {lq["Id"]: lq for lq in snapshot.lookup_queries}
 
     for rule in snapshot.price_rules:
@@ -123,14 +125,37 @@ def _collect_offer_attributes(
             for lq_id in rule.get("lookup_query_ids", []):
                 lq = lq_by_id.get(lq_id)
                 if lq:
-                    found_codes.update(lq.get("matched_fields", []))
+                    fields = lq.get("matched_fields", [])
+                    found_codes.update(fields)
+                    if lq.get("matrix_rows"):
+                        matrix_codes.update(fields)
+                    for row in lq.get("matrix_rows", []):
+                        for fld in fields:
+                            if row.get(fld):
+                                sample_values.setdefault(fld, set()).add(str(row[fld]))
 
     for qcp in snapshot.qcp_scripts:
         referenced = set(extract_skus_from_code(qcp.get("code", ""), offer_skus))
         if offer_skus.intersection(referenced):
             found_codes.update(qcp.get("SBQQ__QuoteLineFields__c", []))
 
-    return [_ATTRIBUTE_CATALOG[code] for code in sorted(found_codes) if code in _ATTRIBUTE_CATALOG]
+    attrs: list[AttributeIR] = []
+    for code in sorted(found_codes):
+        if code in _ATTRIBUTE_CATALOG:
+            attrs.append(_ATTRIBUTE_CATALOG[code])
+        elif code in matrix_codes:
+            vals = sorted(sample_values.get(code, set()))
+            attrs.append(
+                AttributeIR(
+                    code=code,
+                    name=code.replace("_", " "),
+                    data_type="Picklist" if vals else "Text",
+                    allowed_values=vals,
+                    default_value=vals[0] if vals else None,
+                    is_pricing_driver=True,
+                )
+            )
+    return attrs
 
 
 def _collect_pricing_rules(
@@ -308,13 +333,34 @@ def map_cpq_to_ir(
     return offers
 
 
+def map_estate_to_ir(
+    snapshot: EstateSnapshot,
+    family_filter: str | None = None,
+    include_inactive: bool = False,
+) -> list[TelcoOfferIR]:
+    """Dispatch CPQ or SFI snapshot mapping cleanly into canonical TelcoOfferIR offers."""
+    if snapshot.vlocity_epc_details:
+        from telco_rise.mapping.sfi_to_ir import map_sfi_to_ir
+
+        return map_sfi_to_ir(
+            snapshot,
+            family_filter=family_filter,
+            include_inactive=include_inactive,
+        )
+    return map_cpq_to_ir(
+        snapshot,
+        family_filter=family_filter,
+        include_inactive=include_inactive,
+    )
+
+
 def build_mapping_plan(
     source_dir: Path,
     family_filter: str | None = None,
 ) -> RevenueCloudMappingPlan:
     """Load a snapshot and generate both TelcoOfferIR and target Revenue Cloud PCM proposals."""
     snapshot = load_estate_snapshot(source_dir)
-    offers = map_cpq_to_ir(snapshot, family_filter=family_filter)
+    offers = map_estate_to_ir(snapshot, family_filter=family_filter)
 
     products_by_sku = {p["ProductCode"]: p for p in snapshot.products}
     pcm_products: list[dict[str, Any]] = []

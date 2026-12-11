@@ -26,6 +26,7 @@ def test_mcp_server_lists_expected_tools() -> None:
         "run_agent_workforce_tool",
         "evaluate_telecom_scenario_library_tool",
         "generate_customer_workshop_pack_tool",
+        "consolidate_multi_org_estates_tool",
     }
 
 

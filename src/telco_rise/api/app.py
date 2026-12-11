@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -13,8 +13,13 @@ from telco_rise import __version__
 from telco_rise.agents import AgentWorkforceReport, run_agent_workforce
 from telco_rise.api.roi import RoiEstimate, RoiInput, estimate_roi
 from telco_rise.architect import generate_target_architecture
+from telco_rise.connectors import (
+    DEFAULT_CONNECTIONS_PATH,
+    TenantConnectionStore,
+    TenantConnectionSummary,
+)
 from telco_rise.deployment import DEFAULT_BUNDLE_DIR, generate_sfdmu_bundle
-from telco_rise.discovery import discover_estate
+from telco_rise.discovery import discover_estate, load_estate_snapshot
 from telco_rise.equivalence import (
     AssuranceRunResult,
     TelecomScenarioLibraryReport,
@@ -23,7 +28,15 @@ from telco_rise.equivalence import (
 )
 from telco_rise.fulfillment import assess_fulfillment_and_coexistence
 from telco_rise.innovation import build_digital_migration_twin, list_innovation_packs
-from telco_rise.mapping import RevenueCloudMappingPlan, build_mapping_plan
+from telco_rise.mapping import (
+    FederatedConsolidationPlan,
+    RateCardIngestResult,
+    RevenueCloudMappingPlan,
+    build_mapping_plan,
+    consolidate_multi_org_estates,
+    ingest_rate_card_csv,
+)
+from telco_rise.modernisation import SfiCoreRuntimeReport, assess_sfi_managed_to_core_runtime
 from telco_rise.observability import ExecutionEvent, execution_span, recent_execution_events
 from telco_rise.reconciliation import reconcile_contracts_and_billing
 from telco_rise.registry import DEFAULT_REGISTRY_PATH, MigrationRegistry
@@ -41,6 +54,15 @@ DEFAULT_SNAPSHOT_DIR = "synthetic-data/euroconnect"
 
 def _registry_path() -> Path:
     return Path(os.environ.get("RISE_REGISTRY_DB", str(DEFAULT_REGISTRY_PATH)))
+
+
+def _connections_path() -> Path:
+    return Path(os.environ.get("RISE_CONNECTIONS_FILE", str(DEFAULT_CONNECTIONS_PATH)))
+
+
+def _resolve_tenant(x_tenant_id: str | None) -> str:
+    clean = (x_tenant_id or os.environ.get("RISE_TENANT_ID", "default")).strip()
+    return clean or "default"
 
 
 app = FastAPI(
@@ -89,6 +111,27 @@ class BundleRequest(BaseModel):
     output_dir: str = str(DEFAULT_BUNDLE_DIR)
 
 
+class RateIngestRequest(BaseModel):
+    csv_text: str
+    sku: str = "FIBER-CUSTOM-DIA"
+    offer_name: str = "Regional Fiber Custom Rate Card Offer"
+    family: str = "Fiber & Wholesale"
+    output_dir: str = ".agent-runtime/api-rate-snapshot"
+
+
+class ConsolidateRequest(BaseModel):
+    source_dirs: list[str] = [DEFAULT_SNAPSHOT_DIR, "synthetic-data/sfi-enterprise"]
+    family: str | None = None
+
+
+class ConnectionUpsertRequest(BaseModel):
+    alias: str
+    login_url: str = "https://test.salesforce.com"
+    username: str
+    secret: str
+    org_type: str = "sandbox"
+
+
 class AgentsRunRequest(BaseModel):
     source_dir: str = DEFAULT_SNAPSHOT_DIR
     family: str | None = None
@@ -126,13 +169,19 @@ def api_map(
 
 
 @app.post("/api/assure", response_model=AssuranceRunResult)
-def api_assure(payload: AssureRequest) -> AssuranceRunResult:
+def api_assure(
+    payload: AssureRequest,
+    x_tenant_id: str | None = Header(default=None, alias="X-Tenant-Id"),
+) -> AssuranceRunResult:
     """Execute canonical quote equivalence checks."""
+    tenant_id = _resolve_tenant(x_tenant_id)
     approved = set(payload.approved_proposal_ids or [])
     if payload.use_registry:
         reg_path = _registry_path()
         if reg_path.exists():
-            approved.update(MigrationRegistry(reg_path).approved_proposal_ids())
+            approved.update(
+                MigrationRegistry(reg_path, tenant_id=tenant_id).approved_proposal_ids()
+            )
     try:
         return run_assurance_suite(Path(payload.source_dir), approved_proposal_ids=approved)
     except (FileNotFoundError, NotADirectoryError, ValueError) as exc:
@@ -140,30 +189,42 @@ def api_assure(payload: AssureRequest) -> AssuranceRunResult:
 
 
 @app.get("/api/registry", response_model=list[RegistryRecord])
-def api_registry_list(state: MigrationState | None = None) -> list[RegistryRecord]:
-    """List Migration Registry records."""
-    return MigrationRegistry(_registry_path()).list_records(state=state)
+def api_registry_list(
+    state: MigrationState | None = None,
+    x_tenant_id: str | None = Header(default=None, alias="X-Tenant-Id"),
+) -> list[RegistryRecord]:
+    """List Migration Registry records scoped to `X-Tenant-Id`."""
+    tenant_id = _resolve_tenant(x_tenant_id)
+    return MigrationRegistry(_registry_path(), tenant_id=tenant_id).list_records(state=state)
 
 
 @app.post("/api/registry/sync", response_model=list[RegistryRecord])
-def api_registry_sync(payload: RegistrySyncRequest) -> list[RegistryRecord]:
-    """Discover, map, and sync an estate into the Migration Registry."""
+def api_registry_sync(
+    payload: RegistrySyncRequest,
+    x_tenant_id: str | None = Header(default=None, alias="X-Tenant-Id"),
+) -> list[RegistryRecord]:
+    """Discover, map, and sync an estate into the tenant-scoped Migration Registry."""
+    tenant_id = _resolve_tenant(x_tenant_id)
     try:
         graph = discover_estate(Path(payload.source_dir), family_filter=payload.family)
         plan = build_mapping_plan(Path(payload.source_dir), family_filter=payload.family)
     except (FileNotFoundError, NotADirectoryError) as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
-    reg = MigrationRegistry(_registry_path())
+    reg = MigrationRegistry(_registry_path(), tenant_id=tenant_id)
     reg.sync_from_graph(graph)
     return reg.sync_from_mapping(plan)
 
 
 @app.post("/api/registry/approve", response_model=RegistryRecord)
-def api_registry_approve(payload: ApproveRequest) -> RegistryRecord:
-    """Approve an entity or human-guided rule in the Migration Registry."""
+def api_registry_approve(
+    payload: ApproveRequest,
+    x_tenant_id: str | None = Header(default=None, alias="X-Tenant-Id"),
+) -> RegistryRecord:
+    """Approve an entity or human-guided rule in the tenant-scoped Migration Registry."""
+    tenant_id = _resolve_tenant(x_tenant_id)
     try:
-        return MigrationRegistry(_registry_path()).approve(
+        return MigrationRegistry(_registry_path(), tenant_id=tenant_id).approve(
             payload.entity_id,
             actor=payload.actor,
             comment=payload.comment,
@@ -296,6 +357,71 @@ def api_workshop_pack(
             family_filter=family,
             db_path=_registry_path(),
         )
+    except (FileNotFoundError, NotADirectoryError) as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/ingest/rates", response_model=RateCardIngestResult)
+def api_ingest_rates(payload: RateIngestRequest) -> RateCardIngestResult:
+    """Ingest a CSV rate card into an EstateSnapshot and RevenueCloudMappingPlan."""
+    try:
+        return ingest_rate_card_csv(
+            csv_text=payload.csv_text,
+            output_dir=Path(payload.output_dir),
+            sku=payload.sku,
+            offer_name=payload.offer_name,
+            family=payload.family,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/consolidate", response_model=FederatedConsolidationPlan)
+def api_consolidate_orgs(payload: ConsolidateRequest) -> FederatedConsolidationPlan:
+    """Consolidate multi-org / M&A snapshots into Global TMF620 + Local Overlays."""
+    try:
+        return consolidate_multi_org_estates(
+            [Path(p) for p in payload.source_dirs],
+            family_filter=payload.family,
+        )
+    except (FileNotFoundError, NotADirectoryError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/connections", response_model=list[TenantConnectionSummary])
+def api_list_connections(
+    x_tenant_id: str | None = Header(default=None, alias="X-Tenant-Id"),
+) -> list[TenantConnectionSummary]:
+    """List encrypted Salesforce connections scoped to `X-Tenant-Id` (redacted)."""
+    tenant_id = _resolve_tenant(x_tenant_id)
+    return TenantConnectionStore(_connections_path()).list_connections(tenant_id)
+
+
+@app.post("/api/connections", response_model=TenantConnectionSummary)
+def api_upsert_connection(
+    payload: ConnectionUpsertRequest,
+    x_tenant_id: str | None = Header(default=None, alias="X-Tenant-Id"),
+) -> TenantConnectionSummary:
+    """Encrypt and store a Salesforce sandbox/org connection for `X-Tenant-Id`."""
+    tenant_id = _resolve_tenant(x_tenant_id)
+    return TenantConnectionStore(_connections_path()).upsert_connection(
+        tenant_id=tenant_id,
+        alias=payload.alias,
+        login_url=payload.login_url,
+        username=payload.username,
+        secret=payload.secret,
+        org_type=payload.org_type,
+    )
+
+
+@app.get("/api/modernise/sfi-core", response_model=SfiCoreRuntimeReport)
+def api_modernise_sfi_core(
+    source_dir: str = "synthetic-data/sfi-enterprise",
+) -> SfiCoreRuntimeReport:
+    """Assess SFI Managed Package -> Core Communications Cloud Runtime readiness."""
+    try:
+        snap = load_estate_snapshot(Path(source_dir))
+        return assess_sfi_managed_to_core_runtime(snap)
     except (FileNotFoundError, NotADirectoryError) as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 

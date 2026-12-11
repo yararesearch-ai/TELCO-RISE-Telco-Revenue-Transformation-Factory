@@ -78,6 +78,7 @@
 		nodes={nodesStore}
 		edges={edgesStore}
 		{colorMode}
+		proOptions={{ hideAttribution: true }}
 		fitView
 		on:nodeclick={(e) => handleNodeClick(e.detail)}
 	>

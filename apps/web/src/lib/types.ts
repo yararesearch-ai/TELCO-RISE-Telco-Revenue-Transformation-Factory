@@ -284,3 +284,25 @@ export interface CustomerWorkshopPack {
 		status: string;
 	}>;
 }
+
+export interface FederatedConsolidationPlan {
+	source_orgs: string[];
+	total_input_offers: number;
+	global_master_count: number;
+	duplicate_clusters_count: number;
+	duplicate_clusters: Array<{
+		cluster_key: string;
+		recommended_master_sku: string;
+		overlapping_skus: string[];
+		rationale: string;
+	}>;
+}
+
+export interface ExecutionEvent {
+	timestamp: string;
+	trace_id: string;
+	operation: string;
+	status: string;
+	duration_ms: number;
+	otel_enabled: boolean;
+}
