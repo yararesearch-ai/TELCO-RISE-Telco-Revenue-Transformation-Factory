@@ -1,4 +1,4 @@
-# Design — Spec 002: CPQ-to-TelcoOfferIR Mapper & Revenue Equivalence Engine
+# Design - Spec 002: CPQ-to-TelcoOfferIR Mapper & Revenue Equivalence Engine
 
 ## 1. Module Layout
 

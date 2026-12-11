@@ -6,12 +6,48 @@ on:
   pull_request:
 
 jobs:
-  verify:
+  python-and-cli:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --locked
       - run: uv run --no-sync ruff check .
-      - run: uv run --no-sync pytest -v
+      - run: uv run --no-sync pytest --ignore=tests/test_playwright_ui.py -v
       - run: uv run --no-sync rise discover synthetic-data/euroconnect --json > /dev/null
+      - run: uv run --no-sync rise twin synthetic-data/euroconnect --json > /dev/null
+      - run: uv run --no-sync rise agents synthetic-data/euroconnect --family "Enterprise Connectivity" --json > /dev/null
+
+  web-control-tower:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - run: pnpm --dir apps/web install --frozen-lockfile
+      - run: pnpm --dir apps/web check
+      - run: pnpm --dir apps/web build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-build
+          path: apps/web/build
+
+  playwright-e2e:
+    needs: [python-and-cli, web-control-tower]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --locked
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-build
+          path: apps/web/build
+      - run: uv run --no-sync playwright install chromium --with-deps
+      - run: uv run --no-sync pytest tests/test_playwright_ui.py -v

@@ -1,4 +1,4 @@
-# TELCO RISE — Technical Architecture & Core Schemas
+# TELCO RISE - Technical Architecture & Core Schemas
 
 This document defines the implementation architecture, upstream dependency pin, and the three foundational schemas shared across `discovery`, `transformation`, `equivalence`, `cli`, `mcp`, and the web control tower.
 

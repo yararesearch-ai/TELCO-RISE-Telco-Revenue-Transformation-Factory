@@ -6,6 +6,11 @@ from pathlib import Path
 
 import networkx as nx
 
+from telco_rise.discovery.code_analyzer import (
+    analyze_apex_class,
+    analyze_qcp_script,
+    extract_known_skus,
+)
 from telco_rise.discovery.loader import EstateSnapshot, load_estate_snapshot
 from telco_rise.schemas.estate_graph import (
     Disposition,
@@ -36,12 +41,7 @@ def _parent_family(nodes: dict[str, EstateNode], parent_sku: str) -> str | None:
 
 def extract_skus_from_code(code: str, known_skus: set[str]) -> list[str]:
     """Deterministically find any known product SKUs referenced inside JS/Apex source."""
-    clean_skus = [sku for sku in known_skus if sku]
-    if not clean_skus or not code:
-        return []
-    escaped = "|".join(re.escape(sku) for sku in sorted(clean_skus, key=len, reverse=True))
-    pattern = re.compile(rf"\b(?:{escaped})\b")
-    return sorted(set(pattern.findall(code)))
+    return extract_known_skus(code, known_skus)
 
 
 def _build_full_graph(snapshot: EstateSnapshot) -> tuple[dict[str, EstateNode], list[EstateEdge]]:
@@ -266,7 +266,8 @@ def _build_full_graph(snapshot: EstateSnapshot) -> tuple[dict[str, EstateNode], 
     for qcp in snapshot.qcp_scripts:
         qid = f"qcp:{qcp['Id']}"
         code = qcp.get("code", "")
-        referenced = extract_skus_from_code(code, known_skus)
+        qcp_analysis = analyze_qcp_script(code, known_skus)
+        referenced = qcp.get("referenced_skus") or qcp_analysis.referenced_skus
         add_node(
             EstateNode(
                 id=qid,
@@ -275,7 +276,9 @@ def _build_full_graph(snapshot: EstateSnapshot) -> tuple[dict[str, EstateNode], 
                 source_object="SBQQ__CustomScript__c",
                 source_id=qcp["Id"],
                 active=True,
-                complexity_score=_clamp_score(60 + len(referenced) * 10),
+                complexity_score=_clamp_score(
+                    55 + len(referenced) * 10 + len(qcp_analysis.hooks) * 5
+                ),
                 disposition=Disposition.REDESIGN_FOR_RC,
                 target_rc_capability="Pricing Procedure + Context Definition (Human-Guided)",
                 rationale=(
@@ -286,6 +289,8 @@ def _build_full_graph(snapshot: EstateSnapshot) -> tuple[dict[str, EstateNode], 
                     "quote_fields": qcp.get("SBQQ__QuoteFields__c", []),
                     "quote_line_fields": qcp.get("SBQQ__QuoteLineFields__c", []),
                     "referenced_skus": referenced,
+                    "qcp_hooks": qcp_analysis.hooks,
+                    "mutated_fields": qcp_analysis.mutated_fields,
                 },
             )
         )
@@ -322,7 +327,12 @@ def _build_full_graph(snapshot: EstateSnapshot) -> tuple[dict[str, EstateNode], 
 
     for apex in snapshot.apex_classes:
         aid = f"apex:{apex['Id']}"
-        skus = apex.get("referenced_skus", [])
+        body = apex.get("Body") or ""
+        ax_analysis = analyze_apex_class(body, known_skus) if body else None
+        skus = apex.get("referenced_skus") or (ax_analysis.referenced_skus if ax_analysis else [])
+        integs = apex.get("referenced_integrations") or (
+            ax_analysis.callouts if ax_analysis else []
+        )
         all_inactive = bool(skus) and all(
             not nodes[_product_node_id(s)].active
             for s in skus
@@ -356,7 +366,7 @@ def _build_full_graph(snapshot: EstateSnapshot) -> tuple[dict[str, EstateNode], 
         )
         for sku in skus:
             add_edge(aid, _product_node_id(sku), EdgeRelation.CALLS_APEX, "ApexClass SKU reference")
-        for integ_name in apex.get("referenced_integrations", []):
+        for integ_name in integs:
             if integ_name in integration_by_name:
                 add_edge(
                     aid,
@@ -388,6 +398,134 @@ def _build_full_graph(snapshot: EstateSnapshot) -> tuple[dict[str, EstateNode], 
         )
         for sku in flow.get("referenced_skus", []):
             add_edge(flid, _product_node_id(sku), EdgeRelation.TRIGGERS_FLOW, "Flow entry criteria")
+
+    for lwc in snapshot.lwc_components:
+        lid = f"lwc:{lwc['Id']}"
+        add_node(
+            EstateNode(
+                id=lid,
+                kind=NodeKind.LWC,
+                name=lwc["Name"],
+                source_object="LightningComponentBundle",
+                source_id=lwc["Id"],
+                active=bool(lwc.get("Active", True)),
+                complexity_score=30,
+                disposition=Disposition.REDESIGN_FOR_RC,
+                target_rc_capability="Revenue Cloud Extension LWC",
+                rationale=lwc.get("summary") or "Custom CPQ LWC component retargeted to RLM APIs.",
+            )
+        )
+        for sku in lwc.get("referenced_skus", []):
+            add_edge(lid, _product_node_id(sku), EdgeRelation.CALLS_APEX, "LWC SKU binding")
+
+    for vf in snapshot.visualforce_pages:
+        vid = f"vf:{vf['Id']}"
+        add_node(
+            EstateNode(
+                id=vid,
+                kind=NodeKind.VISUALFORCE,
+                name=vf["Name"],
+                source_object="ApexPage",
+                source_id=vf["Id"],
+                complexity_score=45,
+                disposition=Disposition.REDESIGN_FOR_RC,
+                target_rc_capability="Replace with Reusable LWC / RLM Configurator",
+                rationale=vf.get("summary")
+                or "Legacy Visualforce page replaced with LWC.",
+            )
+        )
+        for sku in vf.get("referenced_skus", []):
+            add_edge(
+                vid,
+                _product_node_id(sku),
+                EdgeRelation.CALLS_APEX,
+                "Visualforce quote extension",
+            )
+
+    for epc in snapshot.vlocity_epc_catalogs:
+        eid = f"vlocity:{epc['Id']}"
+        add_node(
+            EstateNode(
+                id=eid,
+                kind=NodeKind.VLOCITY_EPC,
+                name=epc["Name"],
+                source_object="vlocity_cmt__Catalog__c",
+                source_id=epc["Id"],
+                complexity_score=55,
+                disposition=Disposition.COEXIST_TEMPORARILY,
+                target_rc_capability="Comms Cloud EPC Coexistence / Phased Consolidation",
+                rationale="Industries EPC footprint triggers §5.4 Platform Decision Gate.",
+            )
+        )
+
+    for brule in snapshot.billing_schedules:
+        bid = f"billing:{brule['Id']}"
+        add_node(
+            EstateNode(
+                id=bid,
+                kind=NodeKind.BILLING_SCHEDULE,
+                name=brule["Name"],
+                source_object="blng__BillingRule__c",
+                source_id=brule["Id"],
+                complexity_score=40,
+                disposition=Disposition.REDESIGN_FOR_RC,
+                target_rc_capability="Revenue Cloud Billing Schedule / TMF678 ERP Boundary",
+                rationale=brule.get("summary")
+                or "Legacy Salesforce Billing rule mapped to RLM/TMF678.",
+            )
+        )
+        for sku in brule.get("referenced_skus", []):
+            add_edge(bid, _product_node_id(sku), EdgeRelation.PRICES, "Billing treatment linkage")
+
+    for rep in snapshot.analytics_reports:
+        rid = f"report:{rep['Id']}"
+        add_node(
+            EstateNode(
+                id=rid,
+                kind=NodeKind.REPORT,
+                name=rep["Name"],
+                source_object="Report",
+                source_id=rep["Id"],
+                complexity_score=20,
+                disposition=Disposition.REDESIGN_FOR_RC,
+                target_rc_capability="Revenue Cloud Commercial / AssetStatePeriod Report",
+                rationale=f"Report folder: {rep.get('FolderName', 'CPQ Analytics')}",
+            )
+        )
+        for sku in rep.get("referenced_skus", []):
+            add_edge(rid, _product_node_id(sku), EdgeRelation.QUERIES, "Report data dependency")
+
+    for dash in snapshot.dashboards:
+        did = f"dashboard:{dash['Id']}"
+        add_node(
+            EstateNode(
+                id=did,
+                kind=NodeKind.DASHBOARD,
+                name=dash.get("Title") or dash.get("Name", dash["Id"]),
+                source_object="Dashboard",
+                source_id=dash["Id"],
+                complexity_score=25,
+                disposition=Disposition.REDESIGN_FOR_RC,
+                target_rc_capability="Cross-System Coexistence Dashboard",
+                rationale="Executive dashboard combining CPQ and Revenue Cloud metrics.",
+            )
+        )
+
+    for ps in snapshot.permission_sets:
+        pid = f"permset:{ps['Id']}"
+        add_node(
+            EstateNode(
+                id=pid,
+                kind=NodeKind.PERMISSION_SET,
+                name=ps.get("Label") or ps["Name"],
+                source_object="PermissionSet",
+                source_id=ps["Id"],
+                complexity_score=15,
+                disposition=Disposition.MIGRATE_MINIMAL,
+                target_rc_capability="Revenue Cloud PSL & Personas Security Model",
+                rationale="Map legacy CPQ permissions to Revenue Cloud permission set groups.",
+            )
+        )
 
     return nodes, edges
 
@@ -512,7 +650,7 @@ def discover_estate(
 def render_markdown_report(graph: EstateGraph) -> str:
     """Render an executive-friendly Markdown assessment report from an EstateGraph."""
     lines = [
-        f"# RISE Discover Assessment — {graph.estate_name}",
+        f"# RISE Discover Assessment - {graph.estate_name}",
         "",
         f"- **Generated:** {graph.generated_at.isoformat()}",
         f"- **Family filter:** {graph.family_filter or 'All families'}",

@@ -1,5 +1,16 @@
 """Core Pydantic v2 contracts for TELCO RISE."""
 
+from telco_rise.schemas.architecture import (
+    ArchitectureLayer,
+    DataOwnershipRule,
+    TargetArchitectureSpec,
+    TmfApiMapping,
+)
+from telco_rise.schemas.deployment import (
+    DeployExecutionResult,
+    DeploymentStep,
+    SfdmuDataPlan,
+)
 from telco_rise.schemas.equivalence import (
     EquivalenceReport,
     EquivalenceStatus,
@@ -21,6 +32,24 @@ from telco_rise.schemas.estate_graph import (
     EstateSummary,
     NodeKind,
 )
+from telco_rise.schemas.fulfillment import (
+    CheckStatus,
+    CoexistenceAssessment,
+    CoexistenceCheckItem,
+    DroDecompositionPlan,
+    FulfillmentStep,
+    MacdActionMapping,
+)
+from telco_rise.schemas.innovation import (
+    DigitalMigrationTwin,
+    InnovationPack,
+)
+from telco_rise.schemas.reconciliation import (
+    AssetDisposition,
+    ContractReconciliationItem,
+    ReconciliationReport,
+    ReconciliationStatus,
+)
 from telco_rise.schemas.registry import (
     MigrationState,
     RegistryAuditEntry,
@@ -40,12 +69,23 @@ from telco_rise.schemas.telco_ir import (
 )
 
 __all__ = [
+    "ArchitectureLayer",
+    "AssetDisposition",
     "AttributeIR",
     "AutomationTier",
+    "CheckStatus",
+    "CoexistenceAssessment",
+    "CoexistenceCheckItem",
     "CommercialRole",
     "ConstraintIR",
     "ConstraintType",
+    "ContractReconciliationItem",
+    "DataOwnershipRule",
+    "DeployExecutionResult",
+    "DeploymentStep",
+    "DigitalMigrationTwin",
     "Disposition",
+    "DroDecompositionPlan",
     "EdgeRelation",
     "EquivalenceReport",
     "EquivalenceStatus",
@@ -55,8 +95,11 @@ __all__ = [
     "EstateNode",
     "EstateSummary",
     "ExternalServiceStubs",
+    "FulfillmentStep",
+    "InnovationPack",
     "LineCalculation",
     "LineDiff",
+    "MacdActionMapping",
     "MigrationState",
     "NodeKind",
     "OfferComponentIR",
@@ -64,10 +107,15 @@ __all__ = [
     "QuoteCalculationSnapshot",
     "QuoteEngine",
     "QuoteScenario",
+    "ReconciliationReport",
+    "ReconciliationStatus",
     "RegistryAuditEntry",
     "RegistryRecord",
     "ScenarioLine",
     "SellingModelIR",
     "SellingModelType",
+    "SfdmuDataPlan",
+    "TargetArchitectureSpec",
     "TelcoOfferIR",
+    "TmfApiMapping",
 ]

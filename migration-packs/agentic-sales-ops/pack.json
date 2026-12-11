@@ -1,0 +1,55 @@
+{
+  "pack_id": "agentic-sales-ops",
+  "name": "Agentic Sales & Revenue Operations",
+  "category": "Agentforce & Guided Revenue Ops",
+  "summary": "Agentforce-ready Revenue Cloud configuration for assisted quote creation, contextual cross-sell recommendations, renewal co-terming, and governed pricing exceptions.",
+  "revenue_cloud_capabilities": [
+    "Agentforce Revenue Quote Copilot Integration",
+    "AssetStatePeriod Proactive Renewal Detection",
+    "Policy-Driven Pricing Exception & Discount Approval Workflows",
+    "Deterministic Context Service Guardrails"
+  ],
+  "tm_forum_apis": ["TMF648", "TMF651", "TMF637", "TMF622"],
+  "sample_offer": {
+    "offer_id": "offer:EC-AGT-OPS",
+    "sku": "EC-AGT-OPS",
+    "name": "Agentforce-Assisted Enterprise Connectivity Renewal Pack",
+    "product_family": "Agentic Revenue Ops",
+    "commercial_role": "base_connectivity",
+    "selling_models": [
+      {"model_type": "term_monthly", "term_months": 24, "base_price": "1100.00", "currency": "EUR"}
+    ],
+    "attributes": [
+      {
+        "code": "Exception_Approval_Tier__c",
+        "name": "Discount Exception Policy Tier",
+        "data_type": "Picklist",
+        "allowed_values": ["AutoApproved", "DealDesk", "VPCommercial"],
+        "default_value": "AutoApproved",
+        "is_pricing_driver": true
+      }
+    ],
+    "child_components": [
+      {
+        "component_sku": "EC-AGT-ADVISOR",
+        "name": "Automated Renewal & Upsell Bundle Playbook",
+        "commercial_role": "sla_tier",
+        "min_qty": 1,
+        "max_qty": 1,
+        "required": true,
+        "technical_service_tag": "CFS_AGENTFORCE_REVOPS"
+      }
+    ],
+    "pricing_rules": [
+      {
+        "rule_id": "AGT-PR-01",
+        "name": "Governed Pricing Exception Threshold",
+        "automation_tier": "human_guided_proposal",
+        "target_mechanism": "Approval Policy + Pricing Procedure",
+        "source_refs": ["migration-packs/agentic-sales-ops"],
+        "notes": "Routes non-standard discount exceptions through Deal Desk approval gates."
+      }
+    ],
+    "constraint_rules": []
+  }
+}

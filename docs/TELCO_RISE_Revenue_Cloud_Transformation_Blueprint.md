@@ -1,8 +1,8 @@
-# TELCO RISE — Telco Revenue Transformation Factory
+# TELCO RISE - Telco Revenue Transformation Factory
 
 **A flagship AI-led Salesforce Revenue Cloud transformation offering for telecommunications customers**
 
-> **Don't just migrate your Salesforce CPQ. Modernise how your telecommunications business designs, sells, prices, fulfils, bills and grows revenue — without putting existing revenue at risk.**
+> **Don't just migrate your Salesforce CPQ. Modernise how your telecommunications business designs, sells, prices, fulfils, bills and grows revenue - without putting existing revenue at risk.**
 
 **Product positioning:** An AI-powered transformation factory for the telecommunications revenue lifecycle.
 
@@ -12,7 +12,7 @@
 
 ## Executive summary
 
-Build **TELCO RISE** (Telco Revenue Transformation Factory) — an AI-assisted, metadata-driven migration and transformation platform that helps telecommunications companies understand their existing Salesforce estate, design their future Revenue Cloud architecture, migrate incrementally, validate business continuity, and unlock new revenue models.
+Build **TELCO RISE** (Telco Revenue Transformation Factory) - an AI-assisted, metadata-driven migration and transformation platform that helps telecommunications companies understand their existing Salesforce estate, design their future Revenue Cloud architecture, migrate incrementally, validate business continuity, and unlock new revenue models.
 
 The proposition should work for both business and technology stakeholders:
 
@@ -55,7 +55,7 @@ The platform should be structured around six studios. These are not six independ
 
 ```mermaid
 flowchart TB
-    TRF["TELCO RISE — Telco Revenue Transformation Factory"]
+    TRF["TELCO RISE - Telco Revenue Transformation Factory"]
     TRF --> D["1. Estate Discovery Studio (RISE Discover)"]
     TRF --> V["2. Business Value Studio (RISE Value)"]
     TRF --> A["3. Architecture Studio (RISE Architect)"]
@@ -99,7 +99,7 @@ Unlock new revenue models, channels and AI-enabled operations.
 
 ---
 
-# 3. Studio 1 — Estate Discovery Studio
+# 3. Studio 1 - Estate Discovery Studio
 
 **This should be the first capability to build and the first customer-acquisition weapon.**
 
@@ -188,7 +188,7 @@ The graph should identify:
 
 ---
 
-# 4. Studio 2 — Business Value Studio
+# 4. Studio 2 - Business Value Studio
 
 A telecom company does not buy Revenue Cloud simply because its underlying data model is better. It buys it because it wants to launch products faster, increase deal conversion, improve margins and simplify revenue operations.
 
@@ -252,7 +252,7 @@ That is a stronger conversation than presenting an object-mapping spreadsheet.
 
 ---
 
-# 5. Studio 3 — Architecture Studio
+# 5. Studio 3 - Architecture Studio
 
 Create a telecommunications-specific target architecture generator. The customer provides its current Salesforce architecture, integration landscape, commercial products and business processes. The studio generates a proposed future-state architecture.
 
@@ -268,7 +268,7 @@ flowchart TB
         CH5["Customer Service"]
     end
 
-    subgraph RC["Salesforce Revenue Cloud — Commercial Revenue Layer"]
+    subgraph RC["Salesforce Revenue Cloud - Commercial Revenue Layer"]
         RC1["Product Catalog"]
         RC2["Configuration"]
         RC3["Pricing"]
@@ -348,7 +348,7 @@ Establish explicit TM Forum SID (`Product Offering ↔ CFS ↔ RFS`) and Open AP
 
 ---
 
-# 6. Studio 4 — AI Migration Factory
+# 6. Studio 4 - AI Migration Factory
 
 This is the heart of the product. Automate repetitive engineering work while retaining architects and business owners as decision-makers.
 
@@ -415,7 +415,7 @@ This deserves its own dedicated engine. Telco pricing is often one of the most c
 | Bundled | Connectivity + managed services |
 | Hybrid | Fixed fee + usage + one-time charges |
 
-The engine should analyse existing CPQ Price Rules, Price Actions, Discount Schedules, Block Pricing, QCP (Quote Calculator Plugin) JavaScript scripts and custom Apex pricing logic—separating deterministic AST/metadata dependency parsing from AI-assisted business-intent synthesis.
+The engine should analyse existing CPQ Price Rules, Price Actions, Discount Schedules, Block Pricing, QCP (Quote Calculator Plugin) JavaScript scripts and custom Apex pricing logic - separating deterministic AST/metadata dependency parsing from AI-assisted business-intent synthesis.
 
 Then:
 
@@ -446,7 +446,7 @@ Support:
 - Early termination.
 - Contractual discounts.
 
-AI should translate existing quote configurations and business logic into Revenue Cloud implementation proposals—explicitly addressing **large multi-site quote scale** (500+ line quotes via Quote Line Groups, async transaction processing, and split-order generation) and **in-flight open quotes** during cutover.
+AI should translate existing quote configurations and business logic into Revenue Cloud implementation proposals - explicitly addressing **large multi-site quote scale** (500+ line quotes via Quote Line Groups, async transaction processing, and split-order generation) and **in-flight open quotes** during cutover.
 
 ## 6.4 Order and Fulfillment Transformation
 
@@ -570,7 +570,7 @@ The Foundations repository's CumulusCI flows, build harness and validation tooli
 
 ---
 
-# 7. Studio 5 — Migration Assurance Studio
+# 7. Studio 5 - Migration Assurance Studio
 
 This is potentially the biggest trust builder.
 
@@ -588,7 +588,7 @@ Run the same business scenarios against the existing CPQ environment and the new
 - Isolate or stub external tax, FX and credit-check integrations so deltas reflect commercial pricing logic rather than environment drift.
 - Handle synchronous vs. asynchronous calculation timing and configured rounding/currency tolerances.
 
-Illustrative example — Enterprise Connectivity Quote:
+Illustrative example - Enterprise Connectivity Quote:
 
 | Measure | Source CPQ | Target Revenue Cloud |
 |---|---:|---:|
@@ -665,7 +665,7 @@ This becomes a living evidence base throughout migration.
 
 ---
 
-# 8. Studio 6 — Revenue Innovation Studio
+# 8. Studio 6 - Revenue Innovation Studio
 
 Migration should not be the end of the journey. Use it to introduce capabilities that were difficult or uneconomical to deliver in the legacy environment.
 
@@ -793,7 +793,7 @@ Salesforce describes multiple migration paths, including Lift and Shift, Selecti
 
 ## 10.1 Five migration patterns
 
-### Pattern 1 — New Business First
+### Pattern 1 - New Business First
 
 New products and new customers are created in Revenue Cloud. Existing CPQ customers and contracts remain operational in the legacy system.
 
@@ -809,25 +809,25 @@ flowchart LR
     INT --> BSS["Shared BSS / OSS / ERP"]
 ```
 
-### Pattern 2 — Product Family Migration
+### Pattern 2 - Product Family Migration
 
 Migrate one commercial product family at a time: connectivity first, managed services next, IoT afterwards.
 
 Best for: large operators with distinct product portfolios.
 
-### Pattern 3 — Customer Cohort Migration
+### Pattern 3 - Customer Cohort Migration
 
 Migrate customer groups based on geography, enterprise segment, contract size or renewal date.
 
 Best for: operators with large customer and asset populations.
 
-### Pattern 4 — Commercial Capability Migration
+### Pattern 4 - Commercial Capability Migration
 
 Introduce new quoting and pricing in Revenue Cloud, then progressively migrate orders, assets and billing responsibilities according to agreed ownership boundaries.
 
 Best for: companies with complex BSS and ERP integrations.
 
-### Pattern 5 — Renewal-led Migration
+### Pattern 5 - Renewal-led Migration
 
 Keep existing contracts in CPQ and migrate eligible customers when they renew, amend or purchase additional services.
 
@@ -985,7 +985,7 @@ Do not try to build all six studios simultaneously. Focus the 90-day MVP strictl
 
 ```mermaid
 gantt
-    title TELCO RISE — 90-day P0 MVP roadmap
+    title TELCO RISE - 90-day P0 MVP roadmap
     dateFormat YYYY-MM-DD
     axisFormat %d %b
 
@@ -1083,32 +1083,32 @@ Package it as a productised service rather than giving it away as a migration ut
 
 ```mermaid
 flowchart TD
-    P1["Phase 1 — Discover<br/>2–3 week assessment"]
-    P2["Phase 2 — Design<br/>4–6 week blueprint"]
-    P3["Phase 3 — Prove<br/>8–16 week pilot"]
-    P4["Phase 4 — Transform<br/>Scale product families and cohorts"]
-    P5["Phase 5 — Optimise<br/>Continuous evolution and managed services"]
+    P1["Phase 1 - Discover<br/>2–3 week assessment"]
+    P2["Phase 2 - Design<br/>4–6 week blueprint"]
+    P3["Phase 3 - Prove<br/>8–16 week pilot"]
+    P4["Phase 4 - Transform<br/>Scale product families and cohorts"]
+    P5["Phase 5 - Optimise<br/>Continuous evolution and managed services"]
 
     P1 --> P2 --> P3 --> P4 --> P5
 ```
 
-### Phase 1 — Discover (2–3 weeks)
+### Phase 1 - Discover (2–3 weeks)
 
 Customer gets an evidence-based assessment of its Salesforce estate and migration opportunities.
 
-### Phase 2 — Design (4–6 weeks)
+### Phase 2 - Design (4–6 weeks)
 
 Customer gets the migration architecture, business case, prioritised backlog and pilot design.
 
-### Phase 3 — Prove (8–16 weeks)
+### Phase 3 - Prove (8–16 weeks)
 
 Migrate one product family and demonstrate end-to-end commercial and technical equivalence.
 
-### Phase 4 — Transform
+### Phase 4 - Transform
 
 Roll out additional product families, customer cohorts, channels and capabilities.
 
-### Phase 5 — Optimise
+### Phase 5 - Optimise
 
 Operate the migration control tower, introduce new revenue models and optimise the Revenue Cloud estate.
 
@@ -1144,13 +1144,13 @@ The commercial advantage is that the customer can start with a relatively small 
 3. **Do not promise automatic migration of every pricing rule.** Some legacy pricing behaviour will require commercial interpretation and redesign.
 4. **Do not assume Revenue Cloud replaces a telecom charging platform.** High-volume rating, mediation, network provisioning and specialist OSS/BSS functions need individual architectural decisions.
 5. **Do not underestimate licensing and coexistence.** Revenue Cloud entitlements, org strategy, integration ownership and dual-running costs must be addressed during assessment.
-6. **Enforce AI data governance and deterministic verification.** Redact PII and sensitive commercial terms before LLM processing, enforce customer-isolated / zero-data-retention model endpoints, and rely on deterministic parsing and automated equivalence tests—not LLM confidence—for financial sign-off.
+6. **Enforce AI data governance and deterministic verification.** Redact PII and sensitive commercial terms before LLM processing, enforce customer-isolated / zero-data-retention model endpoints, and rely on deterministic parsing and automated equivalence tests - not LLM confidence - for financial sign-off.
 
 ---
 
 # 17. Product identity: TELCO RISE
 
-**TELCO RISE — Revenue Intelligence & Systems Evolution**
+**TELCO RISE - Revenue Intelligence & Systems Evolution**
 
 > From legacy revenue systems to intelligent revenue operations.
 
@@ -1158,20 +1158,20 @@ An AI-powered transformation factory for the telecommunications revenue lifecycl
 
 ```mermaid
 flowchart LR
-    D["01 — Discover"]
-    T["02 — Transform"]
-    A["03 — Accelerate"]
+    D["01 - Discover"]
+    T["02 - Transform"]
+    A["03 - Accelerate"]
     D --> T --> A
 ```
 
 ## Product modules
 
-- **RISE Discover** — Salesforce estate intelligence.
-- **RISE Value** — Business case and transformation ROI.
-- **RISE Architect** — Telco target architecture.
-- **RISE Migrate** — AI-assisted migration factory.
-- **RISE Assure** — Revenue and migration assurance.
-- **RISE Innovate** — New revenue models and Agentforce.
+- **RISE Discover** - Salesforce estate intelligence.
+- **RISE Value** - Business case and transformation ROI.
+- **RISE Architect** - Telco target architecture.
+- **RISE Migrate** - AI-assisted migration factory.
+- **RISE Assure** - Revenue and migration assurance.
+- **RISE Innovate** - New revenue models and Agentforce.
 
 ---
 
@@ -1260,12 +1260,12 @@ Keep the upstream SalesforceLabs dependency pinned to a tested release and maint
 
 # 19. References and further reading
 
-1. [Salesforce Revenue Cloud Foundations — GitHub](https://github.com/SalesforceLabs/revenue-cloud-foundations) — Engineering foundation.
-2. [Salesforce: Migrate to Revenue Cloud](https://help.salesforce.com/s/articleView?id=ind.rev_data_migration.htm&type=5) — Official migration guidance.
-3. [Revenue Cloud Migration Planning](https://help.salesforce.com/s/articleView?id=ind.rev_migration_planning.htm&type=5) — Business and capability assessment.
-4. [Salesforce CPQ Migration Strategy](https://www.salesforce.com/sales/cpq/migrations/) — Migration paths and rollout approaches.
-5. [TM Forum Open APIs](https://www.tmforum.org/oda/open-apis/) — Telecom interoperability.
-6. [Salesforce Revenue Cloud Developer Resources](https://developer.salesforce.com/docs/revenue) — Developer documentation.
+1. [Salesforce Revenue Cloud Foundations - GitHub](https://github.com/SalesforceLabs/revenue-cloud-foundations) - Engineering foundation.
+2. [Salesforce: Migrate to Revenue Cloud](https://help.salesforce.com/s/articleView?id=ind.rev_data_migration.htm&type=5) - Official migration guidance.
+3. [Revenue Cloud Migration Planning](https://help.salesforce.com/s/articleView?id=ind.rev_migration_planning.htm&type=5) - Business and capability assessment.
+4. [Salesforce CPQ Migration Strategy](https://www.salesforce.com/sales/cpq/migrations/) - Migration paths and rollout approaches.
+5. [TM Forum Open APIs](https://www.tmforum.org/oda/open-apis/) - Telecom interoperability.
+6. [Salesforce Revenue Cloud Developer Resources](https://developer.salesforce.com/docs/revenue) - Developer documentation.
 
 ---
 
@@ -1297,7 +1297,7 @@ That creates a stronger entry point into Tier-1 Telecom accounts and a repeatabl
 
 ---
 
-# Appendix A — Notes on interpretation
+# Appendix A - Notes on interpretation
 
 - All illustrative estate sizes, migration percentages, financial values and sample customer details are examples for demonstration, not Salesforce benchmarks or customer facts.
 - Architecture is conceptual. Exact system ownership, Revenue Cloud capabilities, integration patterns and data model choices must be verified against the customer's licensed Salesforce release and BSS/OSS landscape.

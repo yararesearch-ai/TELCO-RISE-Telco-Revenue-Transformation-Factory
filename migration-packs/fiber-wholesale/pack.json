@@ -1,0 +1,72 @@
+{
+  "pack_id": "fiber-wholesale",
+  "name": "Fiber & Wholesale Connectivity",
+  "category": "Wholesale & Optical Access",
+  "summary": "Location-specific optical wavelengths, wholesale carrier capacity tiers, and partner rate-card agreements.",
+  "revenue_cloud_capabilities": [
+    "PCM Commercial Bundle & Wholesale Classifications",
+    "Partner Tier & Volume Rate-Card Decision Matrices",
+    "TMF645 On-Net / Near-Net / Off-Net Build Qualification",
+    "Dynamic Revenue Orchestrator (DRO -> Wholesale OSS Handoff)"
+  ],
+  "tm_forum_apis": ["TMF620", "TMF679", "TMF645", "TMF622", "TMF641", "TMF651"],
+  "sample_offer": {
+    "offer_id": "offer:EC-WHL-FIBER",
+    "sku": "EC-WHL-FIBER",
+    "name": "EuroConnect Wholesale Dark Fiber & 10G Wavelength",
+    "product_family": "Fiber & Wholesale",
+    "commercial_role": "base_connectivity",
+    "selling_models": [
+      {"model_type": "term_monthly", "term_months": 36, "base_price": "2400.00", "currency": "EUR"}
+    ],
+    "attributes": [
+      {
+        "code": "Capacity_Gbps__c",
+        "name": "Optical Capacity (Gbps)",
+        "data_type": "Picklist",
+        "allowed_values": ["1", "10", "100"],
+        "default_value": "10",
+        "is_pricing_driver": true
+      },
+      {
+        "code": "Carrier_Partner_Tier__c",
+        "name": "Wholesale Partner Tier",
+        "data_type": "Picklist",
+        "allowed_values": ["Gold", "Silver", "Direct"],
+        "default_value": "Gold",
+        "is_pricing_driver": true
+      }
+    ],
+    "child_components": [
+      {
+        "component_sku": "EC-WHL-WAVE",
+        "name": "DWDM Optical Wavelength Access",
+        "commercial_role": "network_resource",
+        "min_qty": 1,
+        "max_qty": 4,
+        "required": true,
+        "technical_service_tag": "CFS_WHOLESALE_WAVELENGTH"
+      },
+      {
+        "component_sku": "EC-WHL-NNI",
+        "name": "Carrier NNI Handover Port",
+        "commercial_role": "installation_nrc",
+        "min_qty": 1,
+        "max_qty": 2,
+        "required": true,
+        "technical_service_tag": "RFS_CARRIER_NNI"
+      }
+    ],
+    "pricing_rules": [
+      {
+        "rule_id": "WHL-PR-01",
+        "name": "Wholesale Capacity & Partner Rate Card",
+        "automation_tier": "auto_deterministic",
+        "target_mechanism": "Pricing Procedure + Decision Matrix",
+        "source_refs": ["migration-packs/fiber-wholesale"],
+        "notes": "Computes partner wholesale MRC from Capacity_Gbps__c and Carrier_Partner_Tier__c."
+      }
+    ],
+    "constraint_rules": []
+  }
+}

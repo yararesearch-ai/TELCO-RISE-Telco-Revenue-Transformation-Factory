@@ -1,4 +1,4 @@
-# Design — Spec 005: `rise-mcp` & Product Skills
+# Design - Spec 005: `rise-mcp` & Product Skills
 
 ## MCP Domain Server (`src/telco_rise/mcp_server.py`)
 Uses `mcp.server.mcpserver.MCPServer("telco-rise")` exposed as the `rise-mcp` console script (`stdio` transport by default):

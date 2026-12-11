@@ -1,0 +1,44 @@
+{
+  "records": [
+    {
+      "contract_id": "CTR-EC-2026-01",
+      "account_name": "RheinMetallurgic AG",
+      "primary_sku": "EC-DIA-BASE",
+      "status": "Activated",
+      "days_to_renewal": 840,
+      "cpq_mrc": "15964.00",
+      "billing_mrc": "15964.00",
+      "active_sites": 10
+    },
+    {
+      "contract_id": "CTR-EC-2025-09",
+      "account_name": "Nordic Freight Logistics",
+      "primary_sku": "EC-DIA-BASE",
+      "status": "Activated",
+      "days_to_renewal": 42,
+      "cpq_mrc": "1530.00",
+      "billing_mrc": "1530.00",
+      "active_sites": 1
+    },
+    {
+      "contract_id": "CTR-EC-2026-07",
+      "account_name": "Alpine Pharma Group",
+      "primary_sku": "EC-DIA-BASE",
+      "status": "Activated",
+      "days_to_renewal": 510,
+      "cpq_mrc": "1200.00",
+      "billing_mrc": "1140.00",
+      "active_sites": 1
+    },
+    {
+      "contract_id": "CTR-EC-2021-04",
+      "account_name": "Hanseatic Retail GmbH",
+      "primary_sku": "EC-LEGACY-ISDN",
+      "status": "Expired",
+      "days_to_renewal": -180,
+      "cpq_mrc": "420.00",
+      "billing_mrc": "420.00",
+      "active_sites": 1
+    }
+  ]
+}

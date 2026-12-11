@@ -1,4 +1,4 @@
-# Acceptance Criteria — Spec 006
+# Acceptance Criteria - Spec 006
 
 - [x] FastAPI endpoints (`/api/health`, `/api/discover`, `/api/map`, `/api/assure`, `/api/registry`, `/api/registry/sync`, `/api/registry/approve`, `/api/roi/estimate`) pass automated `TestClient` tests.
 - [x] `RoiEstimate` uses `Decimal` arithmetic and clearly lists editable assumptions + confidence level.

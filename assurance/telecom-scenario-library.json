@@ -1,0 +1,47 @@
+{
+  "library_version": "1.0.0",
+  "blueprint_section": "7.2 Telecom scenario library",
+  "categories": {
+    "commercial": [
+      {"id": "COM-01", "name": "New connectivity quote", "check_key": "quote_new_connectivity"},
+      {"id": "COM-02", "name": "Multi-site enterprise quote", "check_key": "quote_multi_site"},
+      {"id": "COM-03", "name": "Bundle configuration", "check_key": "bundle_configuration"},
+      {"id": "COM-04", "name": "Discount and approval", "check_key": "discount_approval"},
+      {"id": "COM-05", "name": "Contract renewal", "check_key": "contract_renewal"},
+      {"id": "COM-06", "name": "Mid-term amendment", "check_key": "mid_term_amendment"},
+      {"id": "COM-07", "name": "Early termination", "check_key": "early_termination"},
+      {"id": "COM-08", "name": "Cross-sell", "check_key": "cross_sell_pack"},
+      {"id": "COM-09", "name": "Promotional pricing", "check_key": "promotional_pricing"}
+    ],
+    "operational": [
+      {"id": "OPS-01", "name": "Order decomposition", "check_key": "dro_decomposition"},
+      {"id": "OPS-02", "name": "Service feasibility", "check_key": "tmf645_feasibility"},
+      {"id": "OPS-03", "name": "Network provisioning handoff", "check_key": "tmf641_handoff"},
+      {"id": "OPS-04", "name": "Order fallout", "check_key": "order_fallout_handling"},
+      {"id": "OPS-05", "name": "Partial fulfilment", "check_key": "partial_fulfillment_split"},
+      {"id": "OPS-06", "name": "Order cancellation", "check_key": "order_cancellation"},
+      {"id": "OPS-07", "name": "Asset creation", "check_key": "asset_state_period_create"},
+      {"id": "OPS-08", "name": "Service activation", "check_key": "service_activation_sync"}
+    ],
+    "financial": [
+      {"id": "FIN-01", "name": "Recurring charge calculation", "check_key": "mrc_equivalence"},
+      {"id": "FIN-02", "name": "One-time charge calculation", "check_key": "nrc_equivalence"},
+      {"id": "FIN-03", "name": "Usage charge calculation", "check_key": "usage_rating_boundary"},
+      {"id": "FIN-04", "name": "Invoice reconciliation", "check_key": "billing_reconciliation"},
+      {"id": "FIN-05", "name": "Credit and adjustment", "check_key": "credit_adjustment"},
+      {"id": "FIN-06", "name": "Tax calculation", "check_key": "tax_isolation_boundary"},
+      {"id": "FIN-07", "name": "Contractual discount", "check_key": "contractual_discount"},
+      {"id": "FIN-08", "name": "Revenue recognition integration checks", "check_key": "rev_rec_tmf678"}
+    ],
+    "technical": [
+      {"id": "TEC-01", "name": "API contract validation", "check_key": "openapi_raml_contracts"},
+      {"id": "TEC-02", "name": "Integration regression", "check_key": "mulesoft_contract_tests"},
+      {"id": "TEC-03", "name": "Apex regression", "check_key": "apex_modernisation_audit"},
+      {"id": "TEC-04", "name": "Flow regression", "check_key": "flow_modernisation_audit"},
+      {"id": "TEC-05", "name": "Data integrity", "check_key": "sfdmu_fk_integrity"},
+      {"id": "TEC-06", "name": "Performance", "check_key": "multi_site_scale_async"},
+      {"id": "TEC-07", "name": "Security", "check_key": "pii_redaction_permissions"},
+      {"id": "TEC-08", "name": "Deployment validation", "check_key": "rlm_metadata_xml_valid"}
+    ]
+  }
+}

@@ -9,10 +9,21 @@ from rich.console import Console
 from rich.table import Table
 
 from telco_rise import __version__
+from telco_rise.agents import run_agent_workforce
+from telco_rise.architect import (
+    generate_target_architecture,
+    render_architecture_markdown,
+)
 from telco_rise.connectors import (
     SalesforceCLIConnector,
     SalesforceCLIError,
     write_snapshot_dir,
+)
+from telco_rise.deployment import (
+    DEFAULT_BUNDLE_DIR,
+    SFDMUError,
+    execute_sfdmu_bundle,
+    generate_sfdmu_bundle,
 )
 from telco_rise.discovery import (
     discover_estate,
@@ -20,15 +31,34 @@ from telco_rise.discovery import (
     render_html_graph,
     render_markdown_report,
 )
-from telco_rise.equivalence import run_assurance_suite
+from telco_rise.equivalence import (
+    AssuranceRunResult,
+    LiveDualOrgRunner,
+    LiveOrgEquivalenceError,
+    evaluate_telecom_scenario_library,
+    load_canonical_scenarios,
+    run_assurance_suite,
+)
+from telco_rise.fulfillment import assess_fulfillment_and_coexistence
+from telco_rise.innovation import (
+    build_digital_migration_twin,
+    get_innovation_pack,
+    list_innovation_packs,
+    render_twin_markdown,
+)
 from telco_rise.mapping import build_mapping_plan
+from telco_rise.metadata_gen import generate_rlm_metadata_package
+from telco_rise.reconciliation import reconcile_contracts_and_billing
 from telco_rise.registry import DEFAULT_REGISTRY_PATH, MigrationRegistry
 from telco_rise.schemas.equivalence import EquivalenceStatus
+from telco_rise.schemas.fulfillment import CheckStatus, MigrationPattern
+from telco_rise.schemas.reconciliation import ReconciliationStatus
 from telco_rise.schemas.registry import MigrationState
+from telco_rise.workshop import generate_customer_workshop_pack, render_workshop_markdown
 
 app = typer.Typer(
     name="rise",
-    help="TELCO RISE — AI-led Salesforce CPQ to Revenue Cloud transformation factory.",
+    help="TELCO RISE - AI-led Salesforce CPQ to Revenue Cloud transformation factory.",
     no_args_is_help=True,
 )
 console = Console()
@@ -129,7 +159,7 @@ def discover(
         typer.echo(json_payload)
         return
 
-    console.print(f"\n[bold cyan]RISE Discover[/bold cyan] — {graph.estate_name}")
+    console.print(f"\n[bold cyan]RISE Discover[/bold cyan] - {graph.estate_name}")
     if graph.family_filter:
         console.print(f"Filter: [bold]{graph.family_filter}[/bold]")
     console.print(
@@ -216,7 +246,7 @@ def map_catalog(
         typer.echo(json_payload)
         return
 
-    console.print(f"\n[bold cyan]RISE Map[/bold cyan] — {plan.estate_name}")
+    console.print(f"\n[bold cyan]RISE Map[/bold cyan] - {plan.estate_name}")
     if plan.family_filter:
         console.print(f"Filter: [bold]{plan.family_filter}[/bold]")
     console.print(
@@ -298,6 +328,18 @@ def assure(
             help="Optional Migration Registry SQLite DB path to load approved proposals from.",
         ),
     ] = None,
+    source_org: Annotated[
+        str | None,
+        typer.Option("--source-org", help="Live Source CPQ org alias for dual-org equivalence."),
+    ] = None,
+    target_org: Annotated[
+        str | None,
+        typer.Option("--target-org", help="Live Target RLM org alias for dual-org equivalence."),
+    ] = None,
+    library: Annotated[
+        bool,
+        typer.Option("--library", help="Run the full 33-scenario §7.2 Telecom Scenario Library."),
+    ] = False,
     output: Annotated[
         Path | None,
         typer.Option(
@@ -321,17 +363,62 @@ def assure(
         typer.secho(f"Error: Invalid tolerance '{tolerance}'", fg=typer.colors.RED, err=True)
         raise typer.Exit(code=1) from exc
 
+    if library:
+        lib_report = evaluate_telecom_scenario_library(source_dir, db_path=db_path)
+        json_payload = lib_report.model_dump_json(indent=2)
+        _write_output(output, json_payload)
+        if as_json:
+            typer.echo(json_payload)
+            return
+        console.print(
+            f"\n[bold cyan]RISE Assure - Telecom Scenario Library[/bold cyan] "
+            f"({lib_report.verified_count}/{lib_report.total_scenarios} verified)"
+        )
+        lib_table = Table(title="33-Scenario Library (§7.2)")
+        lib_table.add_column("ID", style="cyan")
+        lib_table.add_column("Category")
+        lib_table.add_column("Scenario")
+        lib_table.add_column("Status")
+        for item in lib_report.outcomes:
+            style = "green" if item.status == "verified" else "yellow"
+            lib_table.add_row(
+                item.scenario_id,
+                item.category,
+                item.name,
+                f"[{style}]{item.status}[/{style}]",
+            )
+        console.print(lib_table)
+        return
+
     approved: set[str] = {"a0QEC0000001001"} if apply_proposals else set()
     if db_path and db_path.exists():
         approved.update(MigrationRegistry(db_path).approved_proposal_ids())
     try:
-        result = run_assurance_suite(
-            source_dir=source_dir,
-            scenarios_path=scenarios,
-            tolerance_amount=tol_decimal,
-            approved_proposal_ids=approved,
-        )
-    except (FileNotFoundError, NotADirectoryError, ValueError) as exc:
+        if source_org and target_org:
+            target_scenarios = scenarios or (source_dir / "canonical_quotes.json")
+            live_runner = LiveDualOrgRunner()
+            outcomes = [
+                live_runner.evaluate_live_scenario(
+                    scen,
+                    source_org=source_org,
+                    target_org=target_org,
+                    tolerance_amount=tol_decimal,
+                )
+                for scen in load_canonical_scenarios(target_scenarios)
+            ]
+            result = AssuranceRunResult(
+                estate_name=f"{source_org} -> {target_org}",
+                approved_proposal_ids=sorted(approved),
+                outcomes=outcomes,
+            )
+        else:
+            result = run_assurance_suite(
+                source_dir=source_dir,
+                scenarios_path=scenarios,
+                tolerance_amount=tol_decimal,
+                approved_proposal_ids=approved,
+            )
+    except (FileNotFoundError, NotADirectoryError, ValueError, LiveOrgEquivalenceError) as exc:
         typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
         raise typer.Exit(code=1) from exc
 
@@ -342,7 +429,7 @@ def assure(
         typer.echo(json_payload)
         return
 
-    console.print(f"\n[bold cyan]RISE Assure[/bold cyan] — {result.estate_name}")
+    console.print(f"\n[bold cyan]RISE Assure[/bold cyan] - {result.estate_name}")
     console.print(
         f"Approved QCP Proposals: "
         f"[bold]{', '.join(result.approved_proposal_ids) or 'None (baseline)'}[/bold]\n"
@@ -482,6 +569,580 @@ def approve(
     console.print(
         f"[green]Approved[/green] [bold]{rec.entity_id}[/bold] ({rec.name}) "
         f"by [cyan]{rec.approved_by}[/cyan]"
+    )
+
+
+@app.command()
+def architect(
+    source_dir: Annotated[
+        Path,
+        typer.Argument(help="Path to the CPQ metadata snapshot directory."),
+    ] = Path("synthetic-data/euroconnect"),
+    family: Annotated[
+        str | None,
+        typer.Option("--family", "-f", help="Optional product family filter."),
+    ] = None,
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", "-o", help="Write TargetArchitectureSpec JSON here."),
+    ] = None,
+    report: Annotated[
+        Path | None,
+        typer.Option("--report", "-r", help="Write Markdown architecture blueprint here."),
+    ] = None,
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Print TargetArchitectureSpec JSON to stdout."),
+    ] = False,
+) -> None:
+    """Generate a TM Forum-aligned Target Architecture and Data Ownership Matrix."""
+    try:
+        spec = generate_target_architecture(source_dir=source_dir, family_filter=family)
+    except (FileNotFoundError, NotADirectoryError) as exc:
+        typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+    json_payload = spec.model_dump_json(indent=2)
+    _write_output(output, json_payload)
+    if report:
+        _write_output(report, render_architecture_markdown(spec))
+
+    if as_json:
+        typer.echo(json_payload)
+        return
+
+    console.print(f"\n[bold cyan]RISE Architect[/bold cyan] - {spec.estate_name}")
+    console.print(f"Platform: [bold green]{spec.recommended_platform}[/bold green]")
+    console.print(f"Rollout: [bold]{spec.rollout_pattern}[/bold]\n")
+
+    tmf_table = Table(title="TM Forum Open API Mapping")
+    tmf_table.add_column("TMF API", style="cyan")
+    tmf_table.add_column("Name")
+    tmf_table.add_column("System Owner")
+    tmf_table.add_column("Target Capability")
+    for item in spec.tmf_mappings:
+        tmf_table.add_row(item.tmf_id, item.tmf_name, item.system_owner, item.target_capability)
+    console.print(tmf_table)
+
+    if output:
+        console.print(f"\nSaved architecture JSON -> [green]{output}[/green]")
+    if report:
+        console.print(f"Saved architecture Markdown -> [green]{report}[/green]")
+
+
+@app.command()
+def package(
+    source_dir: Annotated[
+        Path,
+        typer.Argument(help="Path to the CPQ metadata snapshot directory."),
+    ] = Path("synthetic-data/euroconnect"),
+    output_dir: Annotated[
+        Path,
+        typer.Option("--output-dir", "-o", help="Directory to write SFDMU CSVs and export.json."),
+    ] = DEFAULT_BUNDLE_DIR,
+    family: Annotated[
+        str | None,
+        typer.Option("--family", "-f", help="Optional product family filter."),
+    ] = None,
+    db_path: Annotated[
+        Path | None,
+        typer.Option("--db", help="Optional Migration Registry DB to check gated approvals."),
+    ] = DEFAULT_REGISTRY_PATH,
+    with_metadata: Annotated[
+        bool,
+        typer.Option(
+            "--with-metadata",
+            help="Also emit deployable ExpressionSet/DecisionMatrix XML & OpenAPI contracts.",
+        ),
+    ] = False,
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Print SfdmuDataPlan JSON to stdout."),
+    ] = False,
+) -> None:
+    """Generate an ordered SFDMU PCM migration bundle and deployment runbook."""
+    try:
+        plan = generate_sfdmu_bundle(
+            source_dir=source_dir,
+            output_dir=output_dir,
+            family_filter=family,
+            db_path=db_path,
+        )
+        meta_summary = (
+            generate_rlm_metadata_package(source_dir, output_dir, family_filter=family)
+            if with_metadata
+            else None
+        )
+    except (FileNotFoundError, NotADirectoryError) as exc:
+        typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(plan.model_dump_json(indent=2))
+        return
+
+    console.print(f"\n[bold cyan]RISE Package[/bold cyan] - {plan.bundle_name}")
+    console.print(f"Output Dir: [green]{plan.output_dir}[/green]")
+    if plan.gated_approvals:
+        console.print(
+            f"[yellow]Gated Approvals ({len(plan.gated_approvals)}):[/yellow] "
+            + ", ".join(plan.gated_approvals)
+        )
+    else:
+        console.print("[green]All human-guided approvals cleared.[/green]")
+
+    csv_table = Table(title="Generated SFDMU PCM Artifacts")
+    csv_table.add_column("File", style="cyan")
+    csv_table.add_column("Records", justify="right")
+    for fname, count in plan.csv_files.items():
+        csv_table.add_row(fname, str(count))
+    console.print(csv_table)
+
+    if meta_summary:
+        console.print(
+            f"[green]Metadata emitted:[/green] "
+            f"{len(meta_summary.expression_sets)} ExpressionSet(s), "
+            f"{len(meta_summary.decision_matrices)} DecisionMatrix(es), "
+            f"{len(meta_summary.context_definitions)} ContextDef(s), "
+            f"{len(meta_summary.openapi_specs)} OpenAPI spec(s)"
+        )
+
+
+@app.command()
+def deploy(
+    bundle_dir: Annotated[
+        Path,
+        typer.Argument(help="Directory containing generated SFDMU export.json and CSVs."),
+    ] = DEFAULT_BUNDLE_DIR,
+    org: Annotated[
+        str | None,
+        typer.Option("--org", help="Target Salesforce Revenue Cloud org alias."),
+    ] = None,
+    execute: Annotated[
+        bool,
+        typer.Option("--execute", help="Execute live `sf sfdmu run` (default is dry-run)."),
+    ] = False,
+    db_path: Annotated[
+        Path | None,
+        typer.Option("--db", help="Optional Migration Registry DB to mark products migrated."),
+    ] = DEFAULT_REGISTRY_PATH,
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Print DeployExecutionResult JSON to stdout."),
+    ] = False,
+) -> None:
+    """Validate a migration bundle (`--dry-run`) or execute SFDMU against a sandbox."""
+    try:
+        result = execute_sfdmu_bundle(
+            bundle_dir=bundle_dir,
+            target_org=org,
+            dry_run=not execute,
+            db_path=db_path,
+        )
+    except SFDMUError as exc:
+        typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(result.model_dump_json(indent=2))
+        return
+
+    console.print(
+        f"[bold cyan]RISE Deploy[/bold cyan] - status: [green]{result.status}[/green] "
+        f"({len(result.validated_files)} files validated)"
+    )
+    if result.notes:
+        console.print(result.notes)
+
+
+@app.command()
+def orchestrate(
+    source_dir: Annotated[
+        Path,
+        typer.Argument(help="Path to the CPQ metadata snapshot directory."),
+    ] = Path("synthetic-data/euroconnect"),
+    family: Annotated[
+        str | None,
+        typer.Option("--family", "-f", help="Optional product family filter."),
+    ] = None,
+    pattern: Annotated[
+        MigrationPattern,
+        typer.Option("--pattern", "-p", help="§10.1 Migration pattern or Hybrid Bridge."),
+    ] = MigrationPattern.HYBRID_BRIDGE,
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", "-o", help="Write CoexistenceAssessment JSON here."),
+    ] = None,
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Print CoexistenceAssessment JSON to stdout."),
+    ] = False,
+) -> None:
+    """Generate DRO order decomposition, AssetStatePeriod MACD, and coexistence checks."""
+    try:
+        assessment = assess_fulfillment_and_coexistence(
+            source_dir,
+            family_filter=family,
+            pattern=pattern,
+        )
+    except (FileNotFoundError, NotADirectoryError) as exc:
+        typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+    json_payload = assessment.model_dump_json(indent=2)
+    _write_output(output, json_payload)
+
+    if as_json:
+        typer.echo(json_payload)
+        return
+
+    console.print(f"\n[bold cyan]RISE Orchestrate[/bold cyan] - {assessment.estate_name}")
+    console.print(f"Rollout Pattern: [bold]{assessment.rollout_pattern}[/bold]\n")
+
+    plan_table = Table(title="DRO Multi-Site Decomposition Plans")
+    plan_table.add_column("Scenario", style="cyan")
+    plan_table.add_column("Sites", justify="right")
+    plan_table.add_column("Split Strategy")
+    plan_table.add_column("Steps", justify="right")
+    for plan in assessment.decomposition_plans:
+        plan_table.add_row(
+            f"{plan.scenario_id}: {plan.scenario_name}",
+            str(plan.site_count),
+            plan.split_order_strategy,
+            str(len(plan.steps)),
+        )
+    console.print(plan_table)
+
+    coex_table = Table(title="Hybrid Bridge Coexistence Checks")
+    coex_table.add_column("ID", style="cyan")
+    coex_table.add_column("Domain")
+    coex_table.add_column("Status")
+    coex_table.add_column("Finding")
+    for chk in assessment.coexistence_checks:
+        color = "green" if chk.status == CheckStatus.PASS else "yellow"
+        coex_table.add_row(
+            chk.check_id,
+            chk.domain,
+            f"[{color}]{chk.status.value}[/{color}]",
+            chk.rule,
+        )
+    console.print(coex_table)
+
+    if output:
+        console.print(f"\nSaved DRO & Coexistence JSON -> [green]{output}[/green]")
+
+
+@app.command()
+def reconcile(
+    source_dir: Annotated[
+        Path,
+        typer.Argument(help="Path to the CPQ metadata snapshot directory."),
+    ] = Path("synthetic-data/euroconnect"),
+    contracts: Annotated[
+        Path | None,
+        typer.Option("--contracts", "-c", help="Optional contracts_and_assets.json path."),
+    ] = None,
+    tolerance: Annotated[
+        str,
+        typer.Option("--tolerance", "-t", help="Allowed MRC variance before hold."),
+    ] = "0.01",
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", "-o", help="Write ReconciliationReport JSON here."),
+    ] = None,
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Print ReconciliationReport JSON to stdout."),
+    ] = False,
+) -> None:
+    """Reconcile CPQ contracts/assets against billing schedules and classify waves."""
+    try:
+        tol_dec = Decimal(tolerance)
+    except InvalidOperation as exc:
+        typer.secho(f"Error: Invalid tolerance '{tolerance}'", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+    try:
+        report = reconcile_contracts_and_billing(
+            source_dir,
+            contracts_path=contracts,
+            tolerance=tol_dec,
+        )
+    except (FileNotFoundError, NotADirectoryError) as exc:
+        typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+    json_payload = report.model_dump_json(indent=2)
+    _write_output(output, json_payload)
+
+    if as_json:
+        typer.echo(json_payload)
+        return
+
+    console.print(f"\n[bold cyan]RISE Reconcile[/bold cyan] - {report.estate_name}")
+    console.print(
+        f"Active Migrate: [bold]{report.active_migrate_count}[/bold] | "
+        f"Renewal Cohort: [bold]{report.renewal_cohort_count}[/bold] | "
+        f"Archive Only: [bold]{report.archive_only_count}[/bold] | "
+        f"Variances: [bold yellow]{report.variance_count}[/bold yellow] | "
+        f"Total MRC Variance: [bold]{report.total_variance_mrc}[/bold]\n"
+    )
+
+    rec_table = Table(title="Contract, Asset & Billing Reconciliation")
+    rec_table.add_column("Contract", style="cyan")
+    rec_table.add_column("Account")
+    rec_table.add_column("Disposition")
+    rec_table.add_column("CPQ MRC", justify="right")
+    rec_table.add_column("Billing MRC", justify="right")
+    rec_table.add_column("Variance", justify="right")
+    rec_table.add_column("Status")
+    for item in report.items:
+        color = (
+            "green"
+            if item.status == ReconciliationStatus.RECONCILED
+            else ("yellow" if item.status == ReconciliationStatus.VARIANCE_DETECTED else "dim")
+        )
+        rec_table.add_row(
+            item.contract_id,
+            item.account_name,
+            item.disposition.value,
+            str(item.cpq_mrc),
+            str(item.billing_mrc),
+            str(item.variance_mrc),
+            f"[{color}]{item.status.value}[/{color}]",
+        )
+    console.print(rec_table)
+
+    if output:
+        console.print(f"\nSaved reconciliation JSON -> [green]{output}[/green]")
+
+
+@app.command()
+def innovate(
+    pack_id: Annotated[
+        str | None,
+        typer.Argument(help="Optional pack ID (`private-5g`, `sdwan`, `iot`) to inspect."),
+    ] = None,
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", "-o", help="Export selected pack or catalog JSON here."),
+    ] = None,
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Print InnovationPack JSON to stdout."),
+    ] = False,
+) -> None:
+    """List or export P2 Revenue Innovation Packs (Private 5G, SD-WAN, IoT)."""
+    try:
+        if pack_id:
+            selected = get_innovation_pack(pack_id)
+            json_payload = selected.model_dump_json(indent=2)
+            _write_output(output, json_payload)
+            if as_json:
+                typer.echo(json_payload)
+                return
+            console.print(f"\n[bold cyan]RISE Innovate[/bold cyan] - {selected.name}")
+            console.print(f"SKU: [bold]{selected.sample_offer.sku}[/bold] | {selected.summary}")
+            console.print(f"TM Forum APIs: {', '.join(selected.tm_forum_apis)}")
+            return
+
+        packs = list_innovation_packs()
+    except KeyError as exc:
+        typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+    json_payload = "[" + ", ".join(p.model_dump_json(indent=2) for p in packs) + "]"
+    _write_output(output, json_payload)
+    if as_json:
+        typer.echo(json_payload)
+        return
+
+    table = Table(title="P2 Revenue Innovation Packs (RISE Innovate)")
+    table.add_column("Pack ID", style="cyan")
+    table.add_column("Name")
+    table.add_column("Category")
+    table.add_column("Offer SKU")
+    table.add_column("TM Forum APIs")
+    for p in packs:
+        table.add_row(
+            p.pack_id,
+            p.name,
+            p.category,
+            p.sample_offer.sku,
+            ", ".join(p.tm_forum_apis),
+        )
+    console.print(table)
+
+
+@app.command()
+def twin(
+    source_dir: Annotated[
+        Path,
+        typer.Argument(help="Path to the CPQ metadata snapshot directory."),
+    ] = Path("synthetic-data/euroconnect"),
+    family: Annotated[
+        str | None,
+        typer.Option("--family", "-f", help="Optional product family filter."),
+    ] = None,
+    db_path: Annotated[
+        Path | None,
+        typer.Option("--db", help="Optional Migration Registry DB path."),
+    ] = DEFAULT_REGISTRY_PATH,
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", "-o", help="Write DigitalMigrationTwin JSON here."),
+    ] = None,
+    report: Annotated[
+        Path | None,
+        typer.Option("--report", "-r", help="Write Markdown twin evidence dossier here."),
+    ] = None,
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Print DigitalMigrationTwin JSON to stdout."),
+    ] = False,
+) -> None:
+    """Assemble the living Digital Migration Twin across all studios."""
+    try:
+        model = build_digital_migration_twin(
+            source_dir,
+            family_filter=family,
+            db_path=db_path,
+        )
+    except (FileNotFoundError, NotADirectoryError) as exc:
+        typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+    json_payload = model.model_dump_json(indent=2)
+    _write_output(output, json_payload)
+    if report:
+        _write_output(report, render_twin_markdown(model))
+
+    if as_json:
+        typer.echo(json_payload)
+        return
+
+    console.print(f"\n[bold cyan]Digital Migration Twin[/bold cyan] - {model.estate_name}")
+    console.print(
+        f"Readiness: [bold green]{model.readiness_score_pct}%[/bold green] | "
+        f"Equivalence: [bold]{model.equivalence_matched_count}/"
+        f"{model.equivalence_scenarios_total}[/bold] | "
+        f"Reconciled Contracts: [bold]{model.reconciled_contracts_count}[/bold] "
+        f"(Variances: [yellow]{model.variance_contracts_count}[/yellow])"
+    )
+    if model.signoff_blockers:
+        console.print("\n[yellow]Sign-Off Blockers:[/yellow]")
+        for b in model.signoff_blockers:
+            console.print(f"  - {b}")
+    else:
+        console.print("\n[green]No sign-off blockers remaining.[/green]")
+
+
+@app.command("agents")
+def run_agents(
+    source_dir: Annotated[
+        Path,
+        typer.Argument(help="Path to the CPQ metadata snapshot directory."),
+    ] = Path("synthetic-data/euroconnect"),
+    family: Annotated[
+        str | None,
+        typer.Option("--family", "-f", help="Optional product family filter."),
+    ] = None,
+    db_path: Annotated[
+        Path | None,
+        typer.Option("--db", help="Optional Migration Registry DB path."),
+    ] = DEFAULT_REGISTRY_PATH,
+    provider: Annotated[
+        str,
+        typer.Option(
+            "--provider",
+            help="LLM provider (`offline`, `openai`, `anthropic`, `gemini`).",
+        ),
+    ] = "offline",
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Print AgentWorkforceReport JSON to stdout."),
+    ] = False,
+) -> None:
+    """Run the LangGraph Control Tower Agent Workforce over a CPQ snapshot."""
+    try:
+        report = run_agent_workforce(
+            source_dir,
+            family_filter=family,
+            db_path=db_path,
+            provider=provider,
+        )
+    except (FileNotFoundError, NotADirectoryError) as exc:
+        typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(report.model_dump_json(indent=2))
+        return
+
+    console.print(f"\n[bold cyan]LangGraph Agent Workforce[/bold cyan] - {report.estate_name}")
+    console.print(f"Pipeline: [bold]{' -> '.join(report.executed_agents)}[/bold]")
+    console.print(
+        f"Gate Status: [yellow]{report.gate_status}[/yellow] | "
+        f"Equivalence: {report.equivalence_matched}/{report.equivalence_total} | "
+        f"Proposals: {len(report.proposals)}"
+    )
+    console.print(f"Next Action: {report.next_action}")
+
+
+@app.command()
+def workshop(
+    source_dir: Annotated[
+        Path,
+        typer.Argument(help="Path to the CPQ metadata snapshot directory."),
+    ] = Path("synthetic-data/euroconnect"),
+    family: Annotated[
+        str | None,
+        typer.Option("--family", "-f", help="Optional product family filter."),
+    ] = None,
+    db_path: Annotated[
+        Path | None,
+        typer.Option("--db", help="Optional Migration Registry DB path."),
+    ] = DEFAULT_REGISTRY_PATH,
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", "-o", help="Write CustomerWorkshopPack JSON here."),
+    ] = None,
+    report: Annotated[
+        Path | None,
+        typer.Option("--report", "-r", help="Write Markdown workshop dossier here."),
+    ] = None,
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Print CustomerWorkshopPack JSON to stdout."),
+    ] = False,
+) -> None:
+    """Generate the §12–§14 Customer Assessment Workshop & EuroConnect Demo Pack."""
+    try:
+        pack = generate_customer_workshop_pack(
+            source_dir,
+            family_filter=family,
+            db_path=db_path,
+        )
+    except (FileNotFoundError, NotADirectoryError) as exc:
+        typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+    json_payload = pack.model_dump_json(indent=2)
+    _write_output(output, json_payload)
+    if report:
+        _write_output(report, render_workshop_markdown(pack))
+    if as_json:
+        typer.echo(json_payload)
+        return
+
+    console.print(
+        f"\n[bold cyan]TELCO RISE Customer Workshop Pack[/bold cyan] - {pack.estate_name}"
+    )
+    console.print(pack.executive_proposition)
+    console.print(
+        f"Demo Moments: {len(pack.demo_moments)} | "
+        f"MVP Criteria Verified: {len(pack.mvp_scorecard)} | "
+        f"Practice Offerings: {len(pack.practice_offerings)}"
     )
 
 

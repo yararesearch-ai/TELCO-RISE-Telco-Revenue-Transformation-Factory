@@ -1,0 +1,41 @@
+{
+  "ontology_version": "1.0.0",
+  "framework": "TM Forum SID + Salesforce Revenue Cloud PCM/RLM",
+  "commercial_to_technical_layers": [
+    {
+      "layer": "Commercial Product Offering",
+      "tmf_sid": "ProductOffering / ProductSpecification",
+      "legacy_cpq": ["Product2", "SBQQ__ProductFeature__c", "SBQQ__ProductOption__c", "SBQQ__ProductRule__c"],
+      "target_rc": ["Product2", "ProductComponentGroup", "ProductRelatedComponent", "ProductQualificationRule", "AttributeDefinition"],
+      "tm_forum_apis": ["TMF620", "TMF679"]
+    },
+    {
+      "layer": "Commercial Pricing & Quoting",
+      "tmf_sid": "ProductOfferingPrice / Quote",
+      "legacy_cpq": ["SBQQ__PriceRule__c", "SBQQ__PriceAction__c", "SBQQ__DiscountSchedule__c", "SBQQ__LookupQuery__c", "SBQQ__CustomScript__c"],
+      "target_rc": ["PricingProcedure", "ExpressionSetDefinition", "DecisionMatrixDefinition", "ContextDefinition", "SalesTransactionAPI"],
+      "tm_forum_apis": ["TMF648", "TMF651"]
+    },
+    {
+      "layer": "Commercial Order & Fulfillment Handoff",
+      "tmf_sid": "ProductOrder -> CustomerFacingService (CFS) -> ResourceFacingService (RFS)",
+      "legacy_cpq": ["SBQQ__Quote__c", "Order", "Custom Fulfillment Apex"],
+      "target_rc": ["Order", "DynamicRevenueOrchestrator (DRO)", "FulfillmentStepDefinition"],
+      "tm_forum_apis": ["TMF622", "TMF645", "TMF641", "TMF638", "TMF639"]
+    },
+    {
+      "layer": "Installed Base & Billing Lifecycle",
+      "tmf_sid": "ProductInventory / CustomerBill / Usage",
+      "legacy_cpq": ["SBQQ__Subscription__c", "Asset", "blng__BillingSchedule__c"],
+      "target_rc": ["Asset", "AssetAction", "AssetStatePeriod", "BillingSchedule"],
+      "tm_forum_apis": ["TMF637", "TMF635", "TMF678"]
+    }
+  ],
+  "telco_domain_archetypes": [
+    "Dedicated Internet Access (DIA)",
+    "SD-WAN & SASE Managed Security",
+    "Private 5G Campus Network",
+    "IoT Connectivity & Pooled Usage",
+    "Wholesale Dark Fiber & Optical Wavelength"
+  ]
+}

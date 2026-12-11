@@ -1,0 +1,81 @@
+{
+  "pack_id": "private-5g",
+  "name": "Private 5G as-a-Service",
+  "category": "5G & Edge Connectivity",
+  "summary": "Dedicated campus 5G core + radio nodes with capacity tiers, installation NRC, and managed SLA.",
+  "revenue_cloud_capabilities": [
+    "Product Catalog Management (PCM Bundle)",
+    "Product Selling Models (Term Monthly + One-Time)",
+    "Dynamic Revenue Orchestrator (DRO -> RAN/Core Provisioning)",
+    "Context-Driven Capacity Tier Pricing"
+  ],
+  "tm_forum_apis": ["TMF620", "TMF622", "TMF641", "TMF645", "TMF637"],
+  "sample_offer": {
+    "offer_id": "offer:EC-P5G-CAMPUS",
+    "sku": "EC-P5G-CAMPUS",
+    "name": "EuroConnect Private 5G Campus Network",
+    "product_family": "Private 5G",
+    "commercial_role": "base_connectivity",
+    "selling_models": [
+      {"model_type": "term_monthly", "term_months": 36, "base_price": "8500.00", "currency": "EUR"}
+    ],
+    "attributes": [
+      {
+        "code": "Coverage_Sqm__c",
+        "name": "Campus Coverage Area (sqm)",
+        "data_type": "Number",
+        "allowed_values": ["10000", "50000", "250000"],
+        "default_value": "50000",
+        "is_pricing_driver": true
+      },
+      {
+        "code": "Slice_Latency_Ms__c",
+        "name": "Target Slice Latency (ms)",
+        "data_type": "Picklist",
+        "allowed_values": ["10ms", "20ms", "50ms"],
+        "default_value": "20ms",
+        "is_pricing_driver": true
+      }
+    ],
+    "child_components": [
+      {
+        "component_sku": "EC-P5G-CORE",
+        "name": "Dedicated Edge Packet Core",
+        "commercial_role": "network_resource",
+        "min_qty": 1,
+        "max_qty": 2,
+        "required": true,
+        "technical_service_tag": "CFS_5G_EDGE_CORE"
+      },
+      {
+        "component_sku": "EC-P5G-RADIO",
+        "name": "Indoor/Outdoor 5G Small Cell Radio",
+        "commercial_role": "managed_cpe",
+        "min_qty": 2,
+        "max_qty": 64,
+        "required": true,
+        "technical_service_tag": "CFS_5G_RAN_NODE"
+      },
+      {
+        "component_sku": "EC-P5G-DEPLOY",
+        "name": "RF Survey & Turn-Key Deployment",
+        "commercial_role": "installation_nrc",
+        "min_qty": 1,
+        "max_qty": 1,
+        "required": true,
+        "technical_service_tag": "CFS_5G_SITE_DEPLOYMENT"
+      }
+    ],
+    "pricing_rules": [
+      {
+        "rule_id": "P5G-PR-01",
+        "name": "Coverage & Slice Tier Decision Matrix",
+        "automation_tier": "auto_deterministic",
+        "target_mechanism": "Pricing Procedure + Decision Matrix",
+        "source_refs": ["migration-packs/private-5g"],
+        "notes": "Prices edge core + slice SLA from Coverage_Sqm__c and Slice_Latency_Ms__c."
+      }
+    ],
+    "constraint_rules": []
+  }
+}

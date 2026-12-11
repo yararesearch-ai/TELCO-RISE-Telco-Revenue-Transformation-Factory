@@ -1,4 +1,4 @@
-# Design — Spec 006: FastAPI Backend & SvelteKit Control Tower
+# Design - Spec 006: FastAPI Backend & SvelteKit Control Tower
 
 ## Backend API (`src/telco_rise/api/`)
 - `roi.py`: Editable `RoiInput` and `RoiEstimate` (`Decimal`-exact) supporting `minimal_migration`, `selective_transformation`, and `business_reinvention` scenarios (§4.2 of Blueprint), returning editable assumptions and confidence levels (never guaranteed savings).

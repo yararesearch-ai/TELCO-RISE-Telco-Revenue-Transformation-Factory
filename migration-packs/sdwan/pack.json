@@ -1,0 +1,64 @@
+{
+  "pack_id": "sdwan",
+  "name": "SD-WAN & SASE Managed Bundles",
+  "category": "Managed Enterprise Networking",
+  "summary": "Dynamic multi-site SD-WAN overlay paired with cloud SASE inspection, CPE appliances, and SLA tiers.",
+  "revenue_cloud_capabilities": [
+    "PCM Product Classifications & Attribute Constraints",
+    "Volume & Multi-Site Pricing Procedures",
+    "DRO Multi-Site Split Order Orchestration",
+    "Unified AssetStatePeriod MACD"
+  ],
+  "tm_forum_apis": ["TMF620", "TMF648", "TMF622", "TMF641", "TMF637"],
+  "sample_offer": {
+    "offer_id": "offer:EC-SDWAN-SASE",
+    "sku": "EC-SDWAN-SASE",
+    "name": "EuroConnect SD-WAN + Cloud SASE Bundle",
+    "product_family": "SD-WAN & SASE",
+    "commercial_role": "base_connectivity",
+    "selling_models": [
+      {"model_type": "term_monthly", "term_months": 36, "base_price": "690.00", "currency": "EUR"}
+    ],
+    "attributes": [
+      {
+        "code": "Throughput_Tier_Mbps__c",
+        "name": "Edge Throughput Tier (Mbps)",
+        "data_type": "Picklist",
+        "allowed_values": ["200", "500", "1000", "5000"],
+        "default_value": "500",
+        "is_pricing_driver": true
+      }
+    ],
+    "child_components": [
+      {
+        "component_sku": "EC-SDWAN-EDGE",
+        "name": "Zero-Touch SD-WAN Edge Appliance",
+        "commercial_role": "managed_cpe",
+        "min_qty": 1,
+        "max_qty": 2,
+        "required": true,
+        "technical_service_tag": "CFS_SDWAN_CPE"
+      },
+      {
+        "component_sku": "EC-SASE-SEC",
+        "name": "Cloud Firewall & Zero-Trust SASE",
+        "commercial_role": "security_addon",
+        "min_qty": 0,
+        "max_qty": 1,
+        "required": false,
+        "technical_service_tag": "CFS_SASE_POLICY"
+      }
+    ],
+    "pricing_rules": [
+      {
+        "rule_id": "SDW-PR-01",
+        "name": "Multi-Site SD-WAN Slab Discount",
+        "automation_tier": "auto_deterministic",
+        "target_mechanism": "Volume / Tiered Adjustment Pricing Element",
+        "source_refs": ["migration-packs/sdwan"],
+        "notes": "Applies site-count volume tiering across enterprise branch rollouts."
+      }
+    ],
+    "constraint_rules": []
+  }
+}

@@ -2,7 +2,7 @@
 
 Legend: `[x]` Done | `[~]` In Progress / Planned Next | `[ ]` Backlog
 
-## P0 — 90-Day Vertical Slice (Enterprise Connectivity)
+## P0 - 90-Day Vertical Slice (Enterprise Connectivity)
 - [x] **F-001:** Blueprint vendor decoupling & technical architecture (`docs/ARCHITECTURE.md`)
 - [x] **F-002:** Python `uv` workspace, `.gitignore`, `pyproject.toml`, test & lint harness
 - [x] **F-003:** Core Pydantic schemas (`EstateGraph`, `TelcoOfferIR`, `QuoteScenario`/`EquivalenceReport`)
@@ -16,12 +16,13 @@ Legend: `[x]` Done | `[~]` In Progress / Planned Next | `[ ]` Backlog
 - [x] **F-011:** Product-owned Agent Skills (`skills/revenue-cloud/`, `skills/telecom/`, `skills/migration/`, `skills/assurance/`)
 - [x] **F-012:** Unified SvelteKit + Svelte Flow web console (`apps/web/`) + FastAPI backend (`apps/api/`)
 
-## P1 — Post-MVP Scale & Coexistence
-- [ ] **F-101:** Automated Target Architecture & TM Forum Open API generator (`RISE Architect`)
-- [ ] **F-102:** Enterprise Order Decomposition / DRO mapping (`RISE Migrate`)
-- [ ] **F-103:** Hybrid Bridge coexistence checks (cross-system amendments, consolidated billing)
-- [ ] **F-104:** Asset, contract & billing reconciliation engine
+## P1 - Post-MVP Scale & Coexistence
+- [x] **F-101:** Automated Target Architecture & TM Forum Open API generator (`RISE Architect` - `Spec 007`)
+- [x] **F-101b:** Sandbox PCM/SFDMU data plan & deploy bundle generator (`§6.10` - `Spec 008`)
+- [x] **F-102:** Enterprise Order Decomposition / DRO mapping (`RISE Migrate` - `Spec 009`)
+- [x] **F-103:** Hybrid Bridge coexistence checks & `AssetStatePeriod` MACD (`Spec 009`)
+- [x] **F-104:** Asset, contract & billing reconciliation engine (`Spec 010`)
 
-## P2 — Revenue Innovation
-- [ ] **F-201:** Private 5G & IoT monetisation migration packs (`migration-packs/`)
-- [ ] **F-202:** Digital Migration Twin & Agentforce sales-ops workflows (`RISE Innovate`)
+## P2 - Revenue Innovation
+- [x] **F-201:** Private 5G, SD-WAN/SASE & IoT monetisation migration packs (`migration-packs/` - `Spec 011`)
+- [x] **F-202:** Digital Migration Twin (`Spec 012`) & product Agent Skills (`skills/`)

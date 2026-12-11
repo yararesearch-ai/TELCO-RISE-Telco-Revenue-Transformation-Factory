@@ -1,4 +1,4 @@
-# TELCO RISE — Telco Revenue Transformation Factory
+# TELCO RISE - Telco Revenue Transformation Factory
 
 An AI-assisted, metadata-driven platform for transforming telecommunications **Salesforce CPQ** estates into **Salesforce Revenue Cloud** without risking active revenue.
 

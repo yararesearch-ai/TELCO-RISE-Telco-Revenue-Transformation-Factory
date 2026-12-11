@@ -1,12 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>TELCO RISE — Control Tower</title>
+		<meta name="color-scheme" content="dark" />
+		<script>
+			try {
+				var saved = localStorage.getItem('rise-color-scheme');
+				var scheme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+				document.querySelector('meta[name="color-scheme"]').setAttribute('content', scheme);
+				document.documentElement.classList.toggle('dark', scheme === 'dark');
+			} catch (e) {}
+		</script>
+		<title>TELCO RISE - Control Tower</title>
 		%sveltekit.head%
 	</head>
-	<body class="bg-slate-950 text-slate-100 antialiased">
+	<body class="bg-background text-foreground font-sans antialiased">
 		<div style="display: contents">%sveltekit.body%</div>
 	</body>
 </html>

@@ -46,5 +46,57 @@
       "CoexistenceCritical": true,
       "summary": "Publishes activated commercial orders and billing schedules to SAP."
     }
+  ],
+  "lwc_components": [
+    {
+      "Id": "0RbEC0000001001",
+      "Name": "EuroConnectMultiSiteMatrixLWC",
+      "Active": true,
+      "referenced_skus": ["EC-DIA-BASE"],
+      "summary": "Multi-site address & bandwidth matrix UI overlay for enterprise CPQ quotes."
+    }
+  ],
+  "visualforce_pages": [
+    {
+      "Id": "066EC0000001001",
+      "Name": "LegacyQuoteDocumentPDF",
+      "referenced_skus": ["EC-DIA-BASE"],
+      "summary": "Legacy Visualforce quote output replaced by Revenue Cloud Document Builder + LWC."
+    }
+  ],
+  "billing_schedules": [
+    {
+      "Id": "BLG-EC-001",
+      "Name": "Monthly_Advance_Connectivity_Billing",
+      "referenced_skus": ["EC-DIA-BASE", "EC-CPE-RTR", "EC-SEC-DDOS"],
+      "summary": "Salesforce Billing rule mapping monthly DIA recurring charges to SAP TMF678 invoices."
+    }
+  ],
+  "analytics_reports": [
+    {
+      "Id": "00OEC0000001001",
+      "Name": "Enterprise_Connectivity_Quote_Pipeline",
+      "FolderName": "Telco Commercial Ops",
+      "referenced_skus": ["EC-DIA-BASE"]
+    },
+    {
+      "Id": "00OEC0000001002",
+      "Name": "Active_Subscriptions_and_Renewals_Audit",
+      "FolderName": "Revenue Assurance",
+      "referenced_skus": ["EC-DIA-BASE"]
+    }
+  ],
+  "dashboards": [
+    {
+      "Id": "01ZEC0000001001",
+      "Title": "EuroConnect Commercial Revenue Control"
+    }
+  ],
+  "permission_sets": [
+    {
+      "Id": "0PSEC0000001001",
+      "Name": "Telco_Enterprise_Deal_Desk",
+      "Label": "Telco Enterprise Deal Desk"
+    }
   ]
 }

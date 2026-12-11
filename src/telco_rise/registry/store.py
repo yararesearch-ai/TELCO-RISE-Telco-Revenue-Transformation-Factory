@@ -1,8 +1,22 @@
-"""SQLite-backed Migration Registry tracking entity lifecycles and approvals."""
+"""SQLAlchemy-backed Migration Registry supporting SQLite and PostgreSQL."""
 
-import sqlite3
+import os
 from datetime import UTC, datetime
 from pathlib import Path
+
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    Text,
+    create_engine,
+    select,
+)
+from sqlalchemy.engine import Engine
 
 from telco_rise.mapping.cpq_to_ir import RevenueCloudMappingPlan
 from telco_rise.schemas.estate_graph import Disposition, EstateGraph
@@ -21,89 +35,69 @@ _PRESERVED_STATES: set[str] = {
     MigrationState.SIGNED_OFF.value,
 }
 
+_metadata = MetaData()
+
+_entities_table = Table(
+    "registry_entities",
+    _metadata,
+    Column("entity_id", String(255), primary_key=True),
+    Column("source_id", String(255), nullable=False),
+    Column("entity_kind", String(64), nullable=False),
+    Column("name", String(255), nullable=False),
+    Column("estate_name", String(255), nullable=False),
+    Column("state", String(64), nullable=False),
+    Column("target_capability", String(255), nullable=False),
+    Column("requires_human_approval", Boolean, nullable=False, default=False),
+    Column("approved_by", String(255), nullable=True),
+    Column("approved_at", DateTime(timezone=True), nullable=True),
+    Column("notes", Text, nullable=False, default=""),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+)
+
+_audit_table = Table(
+    "registry_audit_log",
+    _metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("entity_id", String(255), nullable=False),
+    Column("from_state", String(64), nullable=True),
+    Column("to_state", String(64), nullable=False),
+    Column("actor", String(255), nullable=False),
+    Column("comment", Text, nullable=False, default=""),
+    Column("timestamp", DateTime(timezone=True), nullable=False),
+)
+
 
 class MigrationRegistry:
-    """Persistent store for entity migration states and approval audit trails."""
+    """Persistent store for entity migration states (SQLite default, Postgres-ready)."""
 
-    def __init__(self, db_path: Path = DEFAULT_REGISTRY_PATH) -> None:
-        self.db_path = db_path
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self._init_schema()
-
-    def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.db_path)
-        conn.row_factory = sqlite3.Row
-        return conn
-
-    def _init_schema(self) -> None:
-        with self._connect() as conn:
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS registry_entities (
-                    entity_id TEXT PRIMARY KEY,
-                    source_id TEXT NOT NULL,
-                    entity_kind TEXT NOT NULL,
-                    name TEXT NOT NULL,
-                    estate_name TEXT NOT NULL,
-                    state TEXT NOT NULL,
-                    target_capability TEXT NOT NULL,
-                    requires_human_approval INTEGER NOT NULL DEFAULT 0,
-                    approved_by TEXT,
-                    approved_at TEXT,
-                    notes TEXT NOT NULL DEFAULT '',
-                    updated_at TEXT NOT NULL
-                )
-                """
-            )
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS registry_audit_log (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    entity_id TEXT NOT NULL,
-                    from_state TEXT,
-                    to_state TEXT NOT NULL,
-                    actor TEXT NOT NULL,
-                    comment TEXT NOT NULL DEFAULT '',
-                    timestamp TEXT NOT NULL
-                )
-                """
-            )
-
-    def _row_to_record(self, row: sqlite3.Row) -> RegistryRecord:
-        return RegistryRecord(
-            entity_id=row["entity_id"],
-            source_id=row["source_id"],
-            entity_kind=row["entity_kind"],
-            name=row["name"],
-            estate_name=row["estate_name"],
-            state=MigrationState(row["state"]),
-            target_capability=row["target_capability"],
-            requires_human_approval=bool(row["requires_human_approval"]),
-            approved_by=row["approved_by"],
-            approved_at=(
-                datetime.fromisoformat(row["approved_at"]) if row["approved_at"] else None
-            ),
-            notes=row["notes"],
-            updated_at=datetime.fromisoformat(row["updated_at"]),
-        )
-
-    def _append_audit(
+    def __init__(
         self,
-        conn: sqlite3.Connection,
-        entity_id: str,
-        from_state: str | None,
-        to_state: str,
-        actor: str,
-        comment: str,
-        timestamp: str,
+        db_path: Path = DEFAULT_REGISTRY_PATH,
+        database_url: str | None = None,
     ) -> None:
-        conn.execute(
-            """
-            INSERT INTO registry_audit_log
-                (entity_id, from_state, to_state, actor, comment, timestamp)
-            VALUES (?, ?, ?, ?, ?, ?)
-            """,
-            (entity_id, from_state, to_state, actor, comment, timestamp),
+        self.db_path = db_path
+        url = database_url or os.environ.get("RISE_DATABASE_URL")
+        if not url:
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
+            url = f"sqlite:///{self.db_path}"
+        self.database_url = url
+        self.engine: Engine = create_engine(url, future=True)
+        _metadata.create_all(self.engine)
+
+    def _row_to_record(self, row: object) -> RegistryRecord:
+        return RegistryRecord(
+            entity_id=row.entity_id,  # type: ignore[attr-defined]
+            source_id=row.source_id,  # type: ignore[attr-defined]
+            entity_kind=row.entity_kind,  # type: ignore[attr-defined]
+            name=row.name,  # type: ignore[attr-defined]
+            estate_name=row.estate_name,  # type: ignore[attr-defined]
+            state=MigrationState(row.state),  # type: ignore[attr-defined]
+            target_capability=row.target_capability,  # type: ignore[attr-defined]
+            requires_human_approval=bool(row.requires_human_approval),  # type: ignore[attr-defined]
+            approved_by=row.approved_by,  # type: ignore[attr-defined]
+            approved_at=row.approved_at,  # type: ignore[attr-defined]
+            notes=row.notes or "",  # type: ignore[attr-defined]
+            updated_at=row.updated_at,  # type: ignore[attr-defined]
         )
 
     def sync_from_graph(
@@ -112,8 +106,8 @@ class MigrationRegistry:
         actor: str = "rise-discover",
     ) -> list[RegistryRecord]:
         """Upsert discovered estate nodes into the registry, preserving approvals."""
-        now = datetime.now(UTC).isoformat()
-        with self._connect() as conn:
+        now = datetime.now(UTC)
+        with self.engine.begin() as conn:
             for node in graph.nodes:
                 needs_approval = node.disposition == Disposition.REDESIGN_FOR_RC
                 target_state = (
@@ -122,62 +116,52 @@ class MigrationRegistry:
                     else MigrationState.ANALYSED.value
                 )
                 existing = conn.execute(
-                    "SELECT state FROM registry_entities WHERE entity_id = ?",
-                    (node.id,),
-                ).fetchone()
+                    select(_entities_table.c.state).where(
+                        _entities_table.c.entity_id == node.id
+                    )
+                ).first()
 
                 if existing is None:
                     conn.execute(
-                        """
-                        INSERT INTO registry_entities (
-                            entity_id, source_id, entity_kind, name, estate_name,
-                            state, target_capability, requires_human_approval,
-                            notes, updated_at
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        """,
-                        (
-                            node.id,
-                            node.source_id,
-                            node.kind.value,
-                            node.name,
-                            graph.estate_name,
-                            target_state,
-                            node.target_rc_capability,
-                            int(needs_approval),
-                            node.rationale,
-                            now,
-                        ),
+                        _entities_table.insert().values(
+                            entity_id=node.id,
+                            source_id=node.source_id,
+                            entity_kind=node.kind.value,
+                            name=node.name,
+                            estate_name=graph.estate_name,
+                            state=target_state,
+                            target_capability=node.target_rc_capability,
+                            requires_human_approval=needs_approval,
+                            notes=node.rationale,
+                            updated_at=now,
+                        )
                     )
-                    self._append_audit(
-                        conn,
-                        node.id,
-                        None,
-                        target_state,
-                        actor,
-                        "Synced from EstateGraph discovery",
-                        now,
+                    conn.execute(
+                        _audit_table.insert().values(
+                            entity_id=node.id,
+                            from_state=None,
+                            to_state=target_state,
+                            actor=actor,
+                            comment="Synced from EstateGraph discovery",
+                            timestamp=now,
+                        )
                     )
                 else:
-                    current_state = existing["state"]
+                    current_state = existing.state
                     next_state = (
                         current_state if current_state in _PRESERVED_STATES else target_state
                     )
                     conn.execute(
-                        """
-                        UPDATE registry_entities
-                        SET name = ?, target_capability = ?, requires_human_approval = ?,
-                            state = ?, notes = ?, updated_at = ?
-                        WHERE entity_id = ?
-                        """,
-                        (
-                            node.name,
-                            node.target_rc_capability,
-                            int(needs_approval),
-                            next_state,
-                            node.rationale,
-                            now,
-                            node.id,
-                        ),
+                        _entities_table.update()
+                        .where(_entities_table.c.entity_id == node.id)
+                        .values(
+                            name=node.name,
+                            target_capability=node.target_rc_capability,
+                            requires_human_approval=needs_approval,
+                            state=next_state,
+                            notes=node.rationale,
+                            updated_at=now,
+                        )
                     )
         return self.list_records()
 
@@ -187,43 +171,47 @@ class MigrationRegistry:
         actor: str = "rise-map",
     ) -> list[RegistryRecord]:
         """Mark mapped offers as `mapped` and human-guided rules as `awaiting_approval`."""
-        now = datetime.now(UTC).isoformat()
-        with self._connect() as conn:
+        now = datetime.now(UTC)
+        with self.engine.begin() as conn:
             for offer in plan.offers:
                 product_entity_id = f"product:{offer.sku}"
                 row = conn.execute(
-                    "SELECT state FROM registry_entities WHERE entity_id = ?",
-                    (product_entity_id,),
-                ).fetchone()
-                if row and row["state"] not in _PRESERVED_STATES:
-                    conn.execute(
-                        "UPDATE registry_entities SET state = ?, updated_at = ? "
-                        "WHERE entity_id = ?",
-                        (MigrationState.MAPPED.value, now, product_entity_id),
+                    select(_entities_table.c.state).where(
+                        _entities_table.c.entity_id == product_entity_id
                     )
-                    self._append_audit(
-                        conn,
-                        product_entity_id,
-                        row["state"],
-                        MigrationState.MAPPED.value,
-                        actor,
-                        "Mapped to TelcoOfferIR and Revenue Cloud PCM",
-                        now,
+                ).first()
+                if row and row.state not in _PRESERVED_STATES:
+                    conn.execute(
+                        _entities_table.update()
+                        .where(_entities_table.c.entity_id == product_entity_id)
+                        .values(state=MigrationState.MAPPED.value, updated_at=now)
+                    )
+                    conn.execute(
+                        _audit_table.insert().values(
+                            entity_id=product_entity_id,
+                            from_state=row.state,
+                            to_state=MigrationState.MAPPED.value,
+                            actor=actor,
+                            comment="Mapped to TelcoOfferIR and Revenue Cloud PCM",
+                            timestamp=now,
+                        )
                     )
 
             for item in plan.human_review_items:
                 row = conn.execute(
-                    "SELECT entity_id, state FROM registry_entities WHERE source_id = ?",
-                    (item.rule_id,),
-                ).fetchone()
-                if row and row["state"] not in _PRESERVED_STATES:
+                    select(_entities_table.c.entity_id, _entities_table.c.state).where(
+                        _entities_table.c.source_id == item.rule_id
+                    )
+                ).first()
+                if row and row.state not in _PRESERVED_STATES:
                     conn.execute(
-                        """
-                        UPDATE registry_entities
-                        SET state = ?, requires_human_approval = 1, updated_at = ?
-                        WHERE entity_id = ?
-                        """,
-                        (MigrationState.AWAITING_APPROVAL.value, now, row["entity_id"]),
+                        _entities_table.update()
+                        .where(_entities_table.c.entity_id == row.entity_id)
+                        .values(
+                            state=MigrationState.AWAITING_APPROVAL.value,
+                            requires_human_approval=True,
+                            updated_at=now,
+                        )
                     )
         return self.list_records()
 
@@ -235,41 +223,45 @@ class MigrationRegistry:
         comment: str = "",
     ) -> RegistryRecord:
         """Transition an entity (matched by entity_id or source_id) to a new state."""
-        now = datetime.now(UTC).isoformat()
-        with self._connect() as conn:
+        now = datetime.now(UTC)
+        with self.engine.begin() as conn:
             row = conn.execute(
-                "SELECT * FROM registry_entities WHERE entity_id = ? OR source_id = ?",
-                (entity_or_source_id, entity_or_source_id),
-            ).fetchone()
+                select(_entities_table).where(
+                    (_entities_table.c.entity_id == entity_or_source_id)
+                    | (_entities_table.c.source_id == entity_or_source_id)
+                )
+            ).first()
             if row is None:
                 raise KeyError(f"Registry entity not found: {entity_or_source_id}")
 
-            entity_id = row["entity_id"]
-            from_state = row["state"]
-            approved_by = actor if to_state == MigrationState.APPROVED else row["approved_by"]
-            approved_at = now if to_state == MigrationState.APPROVED else row["approved_at"]
+            entity_id = row.entity_id
+            from_state = row.state
+            approved_by = actor if to_state == MigrationState.APPROVED else row.approved_by
+            approved_at = now if to_state == MigrationState.APPROVED else row.approved_at
 
             conn.execute(
-                """
-                UPDATE registry_entities
-                SET state = ?, approved_by = ?, approved_at = ?, updated_at = ?
-                WHERE entity_id = ?
-                """,
-                (to_state.value, approved_by, approved_at, now, entity_id),
+                _entities_table.update()
+                .where(_entities_table.c.entity_id == entity_id)
+                .values(
+                    state=to_state.value,
+                    approved_by=approved_by,
+                    approved_at=approved_at,
+                    updated_at=now,
+                )
             )
-            self._append_audit(
-                conn,
-                entity_id,
-                from_state,
-                to_state.value,
-                actor,
-                comment,
-                now,
+            conn.execute(
+                _audit_table.insert().values(
+                    entity_id=entity_id,
+                    from_state=from_state,
+                    to_state=to_state.value,
+                    actor=actor,
+                    comment=comment,
+                    timestamp=now,
+                )
             )
             updated = conn.execute(
-                "SELECT * FROM registry_entities WHERE entity_id = ?",
-                (entity_id,),
-            ).fetchone()
+                select(_entities_table).where(_entities_table.c.entity_id == entity_id)
+            ).first()
         return self._row_to_record(updated)
 
     def approve(
@@ -288,46 +280,39 @@ class MigrationRegistry:
 
     def approved_proposal_ids(self) -> set[str]:
         """Return source_ids of all entities approved (or beyond) in the registry."""
-        with self._connect() as conn:
+        with self.engine.begin() as conn:
             rows = conn.execute(
-                "SELECT source_id FROM registry_entities WHERE state IN (?, ?, ?, ?)",
-                tuple(_PRESERVED_STATES),
+                select(_entities_table.c.source_id).where(
+                    _entities_table.c.state.in_(tuple(_PRESERVED_STATES))
+                )
             ).fetchall()
-        return {row["source_id"] for row in rows}
+        return {row.source_id for row in rows}
 
     def list_records(self, state: MigrationState | None = None) -> list[RegistryRecord]:
         """List tracked registry entities, optionally filtered by state."""
-        with self._connect() as conn:
-            if state is not None:
-                rows = conn.execute(
-                    "SELECT * FROM registry_entities WHERE state = ? ORDER BY entity_id",
-                    (state.value,),
-                ).fetchall()
-            else:
-                rows = conn.execute(
-                    "SELECT * FROM registry_entities ORDER BY entity_id"
-                ).fetchall()
+        stmt = select(_entities_table).order_by(_entities_table.c.entity_id)
+        if state is not None:
+            stmt = stmt.where(_entities_table.c.state == state.value)
+        with self.engine.begin() as conn:
+            rows = conn.execute(stmt).fetchall()
         return [self._row_to_record(row) for row in rows]
 
     def get_audit_log(self, entity_id: str | None = None) -> list[RegistryAuditEntry]:
         """Retrieve transition audit entries, optionally scoped to one entity."""
-        with self._connect() as conn:
-            if entity_id:
-                rows = conn.execute(
-                    "SELECT * FROM registry_audit_log WHERE entity_id = ? ORDER BY id",
-                    (entity_id,),
-                ).fetchall()
-            else:
-                rows = conn.execute("SELECT * FROM registry_audit_log ORDER BY id").fetchall()
+        stmt = select(_audit_table).order_by(_audit_table.c.id)
+        if entity_id:
+            stmt = stmt.where(_audit_table.c.entity_id == entity_id)
+        with self.engine.begin() as conn:
+            rows = conn.execute(stmt).fetchall()
         return [
             RegistryAuditEntry(
-                id=row["id"],
-                entity_id=row["entity_id"],
-                from_state=MigrationState(row["from_state"]) if row["from_state"] else None,
-                to_state=MigrationState(row["to_state"]),
-                actor=row["actor"],
-                comment=row["comment"],
-                timestamp=datetime.fromisoformat(row["timestamp"]),
+                id=row.id,
+                entity_id=row.entity_id,
+                from_state=MigrationState(row.from_state) if row.from_state else None,
+                to_state=MigrationState(row.to_state),
+                actor=row.actor,
+                comment=row.comment or "",
+                timestamp=row.timestamp,
             )
             for row in rows
         ]

@@ -1,4 +1,4 @@
-# Design — Spec 003: Live `sf` Connector & HTML Graph
+# Design - Spec 003: Live `sf` Connector & HTML Graph
 
 ## 1. Modules
 - `src/telco_rise/discovery/redactor.py`: Deterministic PII & secret scrubber (emails, phone patterns, bearer tokens, Salesforce session/instance URLs) applied to metadata attributes before saving snapshots or passing downstream.

@@ -1,0 +1,55 @@
+{
+  "pack_id": "partner-digital-commerce",
+  "name": "API-Led Digital & Partner Commerce",
+  "category": "Partner & Self-Service Channels",
+  "summary": "Headless Revenue Cloud PCM catalogs and real-time quoting APIs shared across enterprise portals, resellers, and B2B digital commerce.",
+  "revenue_cloud_capabilities": [
+    "PCM Omnichannel Catalog Qualification (TMF620 / TMF679)",
+    "Headless Sales Transaction API Quoting",
+    "Partner Margin & Tiered Reseller Discounts",
+    "Unified Commercial Context Definition Across Channels"
+  ],
+  "tm_forum_apis": ["TMF620", "TMF679", "TMF648", "TMF622", "TMF637"],
+  "sample_offer": {
+    "offer_id": "offer:EC-DIG-PORTAL",
+    "sku": "EC-DIG-PORTAL",
+    "name": "Self-Service Enterprise Connectivity & Partner Bundle",
+    "product_family": "Digital Commerce",
+    "commercial_role": "base_connectivity",
+    "selling_models": [
+      {"model_type": "term_monthly", "term_months": 12, "base_price": "950.00", "currency": "EUR"}
+    ],
+    "attributes": [
+      {
+        "code": "Sales_Channel__c",
+        "name": "Channel Origin",
+        "data_type": "Picklist",
+        "allowed_values": ["Direct", "PartnerPortal", "DigitalAPI"],
+        "default_value": "PartnerPortal",
+        "is_pricing_driver": true
+      }
+    ],
+    "child_components": [
+      {
+        "component_sku": "EC-DIG-API",
+        "name": "Partner Telemetry & Self-Service API Entitlement",
+        "commercial_role": "sla_tier",
+        "min_qty": 1,
+        "max_qty": 1,
+        "required": true,
+        "technical_service_tag": "CFS_PARTNER_PORTAL_ACCESS"
+      }
+    ],
+    "pricing_rules": [
+      {
+        "rule_id": "DIG-PR-01",
+        "name": "Channel Partner Margin Adjustment",
+        "automation_tier": "auto_deterministic",
+        "target_mechanism": "Pricing Procedure + Context Mapping",
+        "source_refs": ["migration-packs/partner-digital-commerce"],
+        "notes": "Applies partner tier discount while preserving list price integrity."
+      }
+    ],
+    "constraint_rules": []
+  }
+}

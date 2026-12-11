@@ -1,9 +1,9 @@
-# AGENTS.md — Canonical Instructions for TELCO RISE
+# AGENTS.md - Canonical Instructions for TELCO RISE
 
 This file is the single source of truth for AI coding agents (Antigravity, Claude Code, Cursor, Codex, GitHub Copilot) working in this repository.
 
 ## 1. Project Identity & Reference Docs
-- **Product:** TELCO RISE — AI-led Salesforce CPQ to Revenue Cloud transformation platform.
+- **Product:** TELCO RISE - AI-led Salesforce CPQ to Revenue Cloud transformation platform.
 - **Strategic Blueprint (source of product structure & scope):** `docs/TELCO_RISE_Revenue_Cloud_Transformation_Blueprint.md`
 - **Technical Architecture & 3 Core Schemas:** `docs/ARCHITECTURE.md`
 - **Architecture Decisions:** `docs/decisions/ADR-*.md`
@@ -30,3 +30,4 @@ This file is the single source of truth for AI coding agents (Antigravity, Claud
 4. **Data governance:** Never commit `.env`, `.sf/`, `.sfdx/`, credentials, or real customer metadata exports. Redact PII/commercial secrets before any external LLM call.
 5. **Spec before implementation:** For new features, create or update `specs/<NNN>-<feature>/` before writing code, and do not silently reverse an accepted `ADR-*.md`.
 6. **Keep project memory current:** At the end of any meaningful milestone, update `.project/CURRENT_STATE.md`, `.project/SESSION_HANDOFF.md`, `.project/BACKLOG.md`, and `.project/CHANGE_LOG.md`.
+7. **No em dashes (`U+2014`):** Never use em dash characters anywhere in this project (code, UI copy, CLI output, tests, documentation, specs, or comments). Use standard ASCII punctuation instead (hyphens `-`, double hyphens `--`, colons `:`, commas, or parentheses).

@@ -1,4 +1,4 @@
-# Design — Spec 004: Migration Registry
+# Design - Spec 004: Migration Registry
 
 ## Schema (`src/telco_rise/schemas/registry.py`)
 - `MigrationState`: `discovered`, `analysed`, `mapped`, `awaiting_approval`, `approved`, `rework`, `migrated`, `reconciled`, `signed_off`.

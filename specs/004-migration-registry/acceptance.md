@@ -1,4 +1,4 @@
-# Acceptance Criteria — Spec 004
+# Acceptance Criteria - Spec 004
 
 - [x] `MigrationRegistry` creates SQLite tables cleanly and persists records across instances.
 - [x] `sync_from_graph` and `sync_from_mapping` mark `EuroConnectQCP` (`qcp:a0QEC0000001001`) as `awaiting_approval` without overwriting previously `approved` items on re-sync.

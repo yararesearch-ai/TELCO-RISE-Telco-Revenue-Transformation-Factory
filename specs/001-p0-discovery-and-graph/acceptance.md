@@ -1,4 +1,4 @@
-# Acceptance Criteria — Spec 001
+# Acceptance Criteria - Spec 001
 
 - [x] `EstateGraph` Pydantic v2 contract validates nodes, directed edges, clusters, and summary counts.
 - [x] `synthetic-data/euroconnect/` includes Products, Features/Options, Product Rules, Price Rules + Lookup Queries, Discount Schedules, QCP JS script, Apex/Flows/Integrations, and Canonical Quotes.

@@ -1,8 +1,8 @@
 {
   "repository": "https://github.com/SalesforceLabs/revenue-cloud-foundations",
   "license": "Apache-2.0",
-  "pinned_commit_sha": null,
-  "pin_status": "verified_structure_offline_pending_sha_lock",
+  "pinned_commit_sha": "829375ae319764c4ad6bb304455a33815463dca3",
+  "pin_status": "pinned_to_upstream_head",
   "verified_components": {
     "skills": [
       ".cursor/skills/",

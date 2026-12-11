@@ -7,7 +7,7 @@ from telco_rise.schemas.estate_graph import EstateGraph
 
 def render_html_graph(graph: EstateGraph) -> str:
     """Render a zero-dependency interactive HTML dependency graph for an EstateGraph."""
-    title = html.escape(f"TELCO RISE — {graph.estate_name}")
+    title = html.escape(f"TELCO RISE - {graph.estate_name}")
     safe_json = graph.model_dump_json().replace("<", "\\u003c").replace(">", "\\u003e")
 
     return f"""<!DOCTYPE html>
@@ -254,7 +254,7 @@ function showInspector(n) {{
     ["Type", n.kind + " (" + n.source_object + ")"],
     ["Complexity", n.complexity_score + " / 100"],
     ["Target Capability", n.target_rc_capability],
-    ["Rationale", n.rationale || "—"],
+    ["Rationale", n.rationale || " - "],
   ].forEach(([label, val]) => {{
     const row = document.createElement("div");
     row.className = "meta-row";

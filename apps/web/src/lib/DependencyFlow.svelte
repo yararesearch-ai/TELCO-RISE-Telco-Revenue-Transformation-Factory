@@ -5,9 +5,11 @@
 
 	let {
 		graph,
+		colorMode = 'dark',
 		onSelectNode
 	}: {
 		graph: EstateGraph;
+		colorMode?: 'light' | 'dark' | 'system';
 		onSelectNode?: (node: EstateNode) => void;
 	} = $props();
 
@@ -46,9 +48,9 @@
 				const border = DISP_BORDER[n.disposition] ?? '#38bdf8';
 				nextNodes.push({
 					id: n.id,
-					position: { x: cIdx * 280 + 24, y: rIdx * 84 + 24 },
+					position: { x: cIdx * 310 + 24, y: rIdx * 92 + 24 },
 					data: { label: `${n.name} (${n.kind})` },
-					style: `background:#0f172a;color:#f8fafc;border:2px solid ${border};border-radius:8px;font-size:12px;width:220px;`
+					style: `background:var(--card);color:var(--card-foreground);border:2px solid ${border};border-radius:var(--radius-md);font-size:12px;width:250px;padding:8px 10px;overflow-wrap:anywhere;box-shadow:var(--shadow-sm);`
 				});
 			});
 		});
@@ -71,10 +73,11 @@
 	}
 </script>
 
-<div class="h-[540px] w-full rounded-lg border border-slate-800 bg-slate-950">
+<div class="h-[540px] w-full rounded-lg border border-border bg-card shadow-xs">
 	<SvelteFlow
 		nodes={nodesStore}
 		edges={edgesStore}
+		{colorMode}
 		fitView
 		on:nodeclick={(e) => handleNodeClick(e.detail)}
 	>

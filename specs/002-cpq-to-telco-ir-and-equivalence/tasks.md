@@ -1,4 +1,4 @@
-# Tasks — Spec 002
+# Tasks - Spec 002
 
 - [x] Write `specs/002-cpq-to-telco-ir-and-equivalence/design.md` and `acceptance.md`.
 - [x] Implement `src/telco_rise/mapping/cpq_to_ir.py` converting `EstateSnapshot` -> `list[TelcoOfferIR]`.

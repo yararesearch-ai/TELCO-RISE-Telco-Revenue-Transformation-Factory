@@ -21,6 +21,14 @@ class NodeKind(StrEnum):
     APEX_CLASS = "ApexClass"
     FLOW = "Flow"
     INTEGRATION = "Integration"
+    LWC = "LWC"
+    VISUALFORCE = "Visualforce"
+    VLOCITY_EPC = "VlocityEPC"
+    BILLING_SCHEDULE = "BillingSchedule"
+    REPORT = "Report"
+    DASHBOARD = "Dashboard"
+    PERMISSION_SET = "PermissionSet"
+    CUSTOM_OBJECT = "CustomObject"
 
 
 class EdgeRelation(StrEnum):

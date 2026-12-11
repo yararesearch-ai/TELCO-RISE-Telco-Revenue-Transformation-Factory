@@ -1,4 +1,4 @@
-# Acceptance Criteria — Spec 002
+# Acceptance Criteria - Spec 002
 
 - [x] `map_cpq_to_ir(snapshot, family_filter="Enterprise Connectivity")` excludes inactive legacy SKUs (`EC-LEGACY-ISDN`) and unrelated families (`EC-SDWAN-BASE`).
 - [x] Bundle parent `EC-DIA-BASE` includes all 5 child `OfferComponentIR` items (`EC-CPE-RTR`, `EC-SEC-DDOS`, `EC-NET-STATICIP`, `EC-SLA-GOLD`, `EC-NRC-INSTALL`) with `Decimal` base prices.

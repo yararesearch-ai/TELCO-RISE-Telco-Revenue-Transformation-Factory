@@ -1,4 +1,4 @@
 # Active Feature
 
-- **Status:** P0 Foundation (`Specs 001`–`006`) Completed.
-- **Ready for P1 (`Specs 007+`):** Select next feature from `.project/BACKLOG.md` (`F-101` Architecture & TM Forum Generator, `F-102` DRO Order Decomposition, or `F-103` Hybrid Bridge Coexistence).
+- **Completed:** `Specs 001`–`012` (P0 Foundation + P1 Core Transformation + P2 Innovation Packs & Digital Migration Twin).
+- **Ready for:** Live Salesforce org integration (`sf` CLI), upstream SHA pin lock, and Postgres production adapter.

@@ -4,7 +4,7 @@
 - **Date:** 2026-12-11
 
 ## Context
-TELCO RISE requires Salesforce metadata/API orchestration, JavaScript QCP & Apex static analysis, dependency graph algorithms, AI/LLM structured outputs, and exact financial equivalence math—served across a CLI, MCP server, and future FastAPI + SvelteKit web console.
+TELCO RISE requires Salesforce metadata/API orchestration, JavaScript QCP & Apex static analysis, dependency graph algorithms, AI/LLM structured outputs, and exact financial equivalence math - served across a CLI, MCP server, and future FastAPI + SvelteKit web console.
 
 ## Options Considered
 1. **Python (`uv` + Pydantic v2 + Typer + FastAPI + NetworkX + FastMCP)** paired with SvelteKit + Svelte Flow (`@xyflow/svelte`) on the frontend.

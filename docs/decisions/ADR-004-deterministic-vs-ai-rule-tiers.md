@@ -9,10 +9,10 @@ Salesforce CPQ implementations mix declarative configuration (Products, Features
 ## Decision
 1. **Two-tier automation classification (`AutomationTier`):**
    - `auto_deterministic`: Standard catalog hierarchies, Discount Schedules, Lookup Queries, and declarative Price Rules mapped via deterministic templates.
-   - `human_guided_proposal`: QCP JavaScript hooks and custom Apex logic—parsed deterministically for dependencies, summarised for commercial intent, and flagged `redesign_for_rc` pending architect approval.
+   - `human_guided_proposal`: QCP JavaScript hooks and custom Apex logic - parsed deterministically for dependencies, summarised for commercial intent, and flagged `redesign_for_rc` pending architect approval.
 2. **Financial & Data Governance:**
    - All monetary, quantity, rate, and delta fields MUST use `decimal.Decimal`.
-   - Customer PII and sensitive commercial terms must be redacted prior to any external LLM call, and equivalence sign-off relies solely on deterministic scenario diffs—never LLM confidence.
+   - Customer PII and sensitive commercial terms must be redacted prior to any external LLM call, and equivalence sign-off relies solely on deterministic scenario diffs - never LLM confidence.
 
 ## Consequences
 - Safe, auditable migration evidence for CFO/CCO stakeholders.

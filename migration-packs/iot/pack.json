@@ -1,0 +1,54 @@
+{
+  "pack_id": "iot",
+  "name": "IoT Connectivity Monetisation",
+  "category": "Usage & Pooled Consumption",
+  "summary": "Device-based SIM/eSIM subscriptions with pooled MB/GB consumption tiers and automated overage rating.",
+  "revenue_cloud_capabilities": [
+    "Revenue Cloud Rate Management & Usage Selling Models",
+    "Pooled Consumption & Overage Tier Tables",
+    "TMF635 Usage & TMF678 Billing Synchronization"
+  ],
+  "tm_forum_apis": ["TMF620", "TMF622", "TMF635", "TMF637", "TMF678"],
+  "sample_offer": {
+    "offer_id": "offer:EC-IOT-POOL",
+    "sku": "EC-IOT-POOL",
+    "name": "EuroConnect Enterprise IoT Pooled Connectivity",
+    "product_family": "IoT Connectivity",
+    "commercial_role": "base_connectivity",
+    "selling_models": [
+      {"model_type": "usage_pooled", "term_months": 24, "base_price": "2.40", "currency": "EUR"}
+    ],
+    "attributes": [
+      {
+        "code": "Pooled_Data_MB__c",
+        "name": "Monthly Pooled Allowance per SIM (MB)",
+        "data_type": "Picklist",
+        "allowed_values": ["50", "250", "1000", "5000"],
+        "default_value": "250",
+        "is_pricing_driver": true
+      }
+    ],
+    "child_components": [
+      {
+        "component_sku": "EC-IOT-ESIM",
+        "name": "Industrial eSIM Profile & Provisioning",
+        "commercial_role": "network_resource",
+        "min_qty": 100,
+        "max_qty": 100000,
+        "required": true,
+        "technical_service_tag": "CFS_IOT_ESIM_PROFILE"
+      }
+    ],
+    "pricing_rules": [
+      {
+        "rule_id": "IOT-PR-01",
+        "name": "Pooled Data Overage Tier Table",
+        "automation_tier": "auto_deterministic",
+        "target_mechanism": "Revenue Cloud Rate Card + Usage Pricing Procedure",
+        "source_refs": ["migration-packs/iot"],
+        "notes": "Rates pooled SIM overage per MB above monthly commitment."
+      }
+    ],
+    "constraint_rules": []
+  }
+}

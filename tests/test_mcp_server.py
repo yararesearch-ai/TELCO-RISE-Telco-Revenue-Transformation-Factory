@@ -17,6 +17,15 @@ def test_mcp_server_lists_expected_tools() -> None:
         "run_revenue_equivalence",
         "get_migration_status",
         "approve_migration_entity",
+        "generate_architecture_blueprint",
+        "generate_sfdmu_migration_bundle",
+        "generate_dro_and_coexistence_plan",
+        "reconcile_assets_and_billing",
+        "list_revenue_innovation_packs",
+        "build_digital_migration_twin_tool",
+        "run_agent_workforce_tool",
+        "evaluate_telecom_scenario_library_tool",
+        "generate_customer_workshop_pack_tool",
     }
 
 

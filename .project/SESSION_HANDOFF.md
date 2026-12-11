@@ -1,19 +1,12 @@
 # Session Handoff
 
 ## Latest Completed Milestone
-- Completed all remaining P0 foundation specs (**Specs 004, 005, and 006**):
-  - **Spec 004:** SQLite-backed `MigrationRegistry` (`rise sync`, `rise status`, `rise approve`, plus `--db` integration in `rise assure`).
-  - **Spec 005:** `rise-mcp` (`mcp.server.mcpserver.MCPServer`) exposing 5 domain tools + 4 product `skills/` (`revenue-cloud`, `telecom`, `migration`, `assurance`).
-  - **Spec 006:** FastAPI Control Tower API (`rise-api`, `apps/api/main.py`) with editable `Decimal` ROI calculator + SvelteKit + Tailwind + `@xyflow/svelte` UI (`apps/web/`).
+- Completed **Specs 013–016** (closing all 4 major production-factory engineering gaps):
+  - **Spec 013:** Relational CPQ sub-object queries + static QCP/Apex analyzer (`code_analyzer.py`).
+  - **Spec 014:** Deployable Salesforce RLM metadata XML/JSON & OpenAPI 3.1 generator (`rise package --with-metadata`).
+  - **Spec 015:** LangGraph 5-agent Control Tower (`rise agents`), `KnowledgeIndex`, PII-redacted multi-provider LLM client, and SQLAlchemy SQLite/Postgres Registry.
+  - **Spec 016:** Live dual-org quote equivalence runner (`rise assure --source-org ... --target-org ...`), `10. Agent Workforce` UI view, and real headless Chromium Playwright E2E test (`tests/test_playwright_ui.py`).
 
-## Next Phase (P1 / Specs 007+)
-Pick the next expansion capability from `.project/BACKLOG.md`:
-1. **Spec 007 — Target Architecture & TM Forum API Generator (`F-101`):** Generate `TMF620`–`TMF679` mappings and sequence diagrams (`RISE Architect`).
-2. **Spec 008 — Sandbox Deployment & SFDMU Data Plans (`§6.10`):** Wire `SalesforceLabs/revenue-cloud-foundations` PCM data plans + `sf` deploy pipelines against a live RLM org.
-3. **Spec 009 — Order Decomposition / DRO & Hybrid Bridge Coexistence (`F-102`, `F-103`).**
-
-## Run Locally
-```bash
-uv run rise-api                                # Backend API on :8000
-npm --prefix apps/web run dev                  # SvelteKit Control Tower on :5173
-```
+## Remaining External Environment Actions
+1. Run `git add . && git commit` to record `Specs 007`–`016` and CI/observability hardening on `main`.
+2. Authenticate and target real CPQ & Revenue Cloud sandbox orgs via `rise discover --org`, `rise deploy --execute`, and `rise assure --source-org ... --target-org ...` (`docs/LIVE_ORG_RUNBOOK.md`).

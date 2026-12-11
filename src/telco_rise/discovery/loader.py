@@ -1,7 +1,7 @@
 """Loads a read-only Salesforce CPQ snapshot directory into typed inputs."""
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +22,14 @@ class EstateSnapshot:
     apex_classes: list[dict[str, Any]]
     flows: list[dict[str, Any]]
     integrations: list[dict[str, Any]]
+    analytics_reports: list[dict[str, Any]] = field(default_factory=list)
+    dashboards: list[dict[str, Any]] = field(default_factory=list)
+    permission_sets: list[dict[str, Any]] = field(default_factory=list)
+    lwc_components: list[dict[str, Any]] = field(default_factory=list)
+    visualforce_pages: list[dict[str, Any]] = field(default_factory=list)
+    vlocity_epc_catalogs: list[dict[str, Any]] = field(default_factory=list)
+    billing_schedules: list[dict[str, Any]] = field(default_factory=list)
+    custom_objects: list[dict[str, Any]] = field(default_factory=list)
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -57,4 +65,12 @@ def load_estate_snapshot(source_dir: Path) -> EstateSnapshot:
         apex_classes=apex_doc.get("apex_classes", []),
         flows=apex_doc.get("flows", []),
         integrations=apex_doc.get("integrations", []),
+        analytics_reports=apex_doc.get("analytics_reports", []),
+        dashboards=apex_doc.get("dashboards", []),
+        permission_sets=apex_doc.get("permission_sets", []),
+        lwc_components=apex_doc.get("lwc_components", []),
+        visualforce_pages=apex_doc.get("visualforce_pages", []),
+        vlocity_epc_catalogs=apex_doc.get("vlocity_epc_catalogs", []),
+        billing_schedules=apex_doc.get("billing_schedules", []),
+        custom_objects=apex_doc.get("custom_objects", []),
     )
