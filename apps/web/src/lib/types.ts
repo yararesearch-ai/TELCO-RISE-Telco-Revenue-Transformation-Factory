@@ -306,3 +306,43 @@ export interface ExecutionEvent {
 	duration_ms: number;
 	otel_enabled: boolean;
 }
+
+export interface OmniRuntimeItem {
+	component_id: string;
+	component_name: string;
+	component_type: string;
+	active: boolean;
+	runtime_disposition: string;
+	target_core_capability: string;
+	notes: string;
+}
+
+export interface SfiCoreRuntimeReport {
+	estate_name: string;
+	managed_catalog_count: number;
+	total_omnistudio_components: number;
+	active_components_to_migrate: number;
+	retire_candidates_count: number;
+	recommended_strategy: string;
+	prerequisite_checks: string[];
+	items: OmniRuntimeItem[];
+}
+
+export interface TenantConnectionSummary {
+	tenant_id: string;
+	alias: string;
+	org_type: string;
+	login_url: string;
+	username: string;
+	has_secret: boolean;
+	updated_at: string;
+}
+
+export interface RateCardIngestResult {
+	estate_name: string;
+	offer_sku: string;
+	install_sku: string;
+	output_dir: string;
+	row_count: number;
+	matched_fields: string[];
+}

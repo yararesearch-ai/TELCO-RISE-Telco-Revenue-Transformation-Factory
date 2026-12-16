@@ -1,0 +1,292 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "TELCO RISE - AI-Led Telecom Revenue Transformation Factory",
+    "output": ".archify/architecture-telco-rise-enterprise-20261214-234022/telco-rise-enterprise.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/yararesearch-ai/TELCO-RISE-Telco-Revenue-Transformation-Factory.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "1598a9a6b5474284f143c473f510a6b07d579555"
+    }
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "components": [
+    {
+      "id": "operators",
+      "type": "external",
+      "label": "Telco Source Estates",
+      "sublabel": "CPQ, SFI CME, Rates, BSS",
+      "pos": [40, 100],
+      "size": [170, 62],
+      "explanation": "Supports 7 enterprise telecom transformation paths: Salesforce CPQ + Billing, Vlocity SFI CME, spreadsheet rate cards, M&A multi-org portfolios, and monolithic legacy BSS."
+    },
+    {
+      "id": "connectors",
+      "type": "cloud",
+      "label": "Read-Only Extractors",
+      "sublabel": "sf CLI, SFI EPC, CSV Ingest",
+      "pos": [295, 100],
+      "size": [175, 62],
+      "sources": [
+        { "path": "src/telco_rise/connectors/salesforce.py", "line": 25, "end_line": 44, "label": "Salesforce CLI connector" },
+        { "path": "src/telco_rise/connectors/sfi_extractor.py", "line": 9, "end_line": 30, "label": "SFI EPC extractor" },
+        { "path": "src/telco_rise/mapping/custom_cpq_ingest.py", "line": 15, "end_line": 45, "label": "CSV rate-card parser" }
+      ]
+    },
+    {
+      "id": "discovery",
+      "type": "backend",
+      "label": "Estate & AST Scanner",
+      "sublabel": "Graph & Static Code AST",
+      "pos": [295, 215],
+      "size": [175, 62],
+      "sources": [
+        { "path": "src/telco_rise/discovery/scanner.py", "line": 725, "end_line": 772, "label": "Estate dependency graph" },
+        { "path": "src/telco_rise/discovery/code_analyzer.py", "line": 13, "end_line": 42, "label": "QCP & Apex AST analyzer" }
+      ]
+    },
+    {
+      "id": "canonical_ir",
+      "type": "backend",
+      "label": "TelcoOfferIR Hub",
+      "sublabel": "CPQ, SFI & M&A Maps",
+      "pos": [555, 215],
+      "size": [175, 62],
+      "emphasis": true,
+      "sources": [
+        { "path": "src/telco_rise/mapping/cpq_to_ir.py", "line": 336, "end_line": 356, "label": "Canonical IR dispatcher" },
+        { "path": "src/telco_rise/modernisation/sfi_core_runtime.py", "line": 33, "end_line": 65, "label": "SFI Core OmniStudio check" }
+      ]
+    },
+    {
+      "id": "workforce",
+      "type": "backend",
+      "label": "11-Agent Workforce",
+      "sublabel": "LangGraph Proposal Flow",
+      "pos": [555, 330],
+      "size": [175, 62],
+      "sources": [
+        { "path": "src/telco_rise/agents/workforce.py", "line": 270, "end_line": 325, "label": "LangGraph state graph" }
+      ]
+    },
+    {
+      "id": "equivalence",
+      "type": "security",
+      "label": "Decimal Parity Gate",
+      "sublabel": "MRC / NRC / TCV Check",
+      "tag": "0.01 EUR tolerance",
+      "pos": [805, 215],
+      "size": [175, 62],
+      "emphasis": true,
+      "sources": [
+        { "path": "src/telco_rise/equivalence/engine.py", "line": 334, "end_line": 360, "label": "Equivalence suite runner" }
+      ]
+    },
+    {
+      "id": "registry",
+      "type": "database",
+      "label": "Tenant Registry & Keys",
+      "sublabel": "SQLite/PG & Fernet Vault",
+      "tag": "X-Tenant-Id",
+      "pos": [805, 330],
+      "size": [175, 62],
+      "sources": [
+        { "path": "src/telco_rise/registry/store.py", "line": 76, "end_line": 109, "label": "Tenant-scoped registry" },
+        { "path": "src/telco_rise/connectors/credentials.py", "line": 18, "end_line": 45, "label": "Fernet credential vault" }
+      ]
+    },
+    {
+      "id": "control_surfaces",
+      "type": "frontend",
+      "label": "CLI, MCP & Control UI",
+      "sublabel": "20 CLI, 15 MCP, Sign-Off",
+      "pos": [805, 445],
+      "size": [175, 62],
+      "sources": [
+        { "path": "src/telco_rise/cli/app.py", "line": 1, "end_line": 65, "label": "rise CLI entrypoint" },
+        { "path": "src/telco_rise/mcp_server.py", "line": 21, "end_line": 45, "label": "rise-mcp server" },
+        { "path": "src/telco_rise/api/app.py", "line": 68, "end_line": 89, "label": "FastAPI control plane" }
+      ]
+    },
+    {
+      "id": "dro_bridge",
+      "type": "messagebus",
+      "label": "DRO & TM Forum Bridge",
+      "sublabel": "TMF620-679, RAML, MACD",
+      "pos": [1055, 100],
+      "size": [175, 62],
+      "sources": [
+        { "path": "src/telco_rise/fulfillment/orchestrator.py", "line": 300, "end_line": 332, "label": "DRO coexistence planner" },
+        { "path": "src/telco_rise/architect/bss_bridge_gen.py", "line": 107, "end_line": 135, "label": "TM Forum OpenAPI/RAML" }
+      ]
+    },
+    {
+      "id": "metadata_pkg",
+      "type": "cloud",
+      "label": "RLM & SFDMU Factory",
+      "sublabel": "PCM CSVs, SFDX & Pricing",
+      "pos": [1055, 215],
+      "size": [175, 62],
+      "sources": [
+        { "path": "src/telco_rise/metadata_gen/generator.py", "line": 107, "end_line": 130, "label": "RLM metadata XML/OpenAPI" },
+        { "path": "src/telco_rise/deployment/sfdmu_planner.py", "line": 73, "end_line": 100, "label": "SFDMU gated bundle" }
+      ]
+    },
+    {
+      "id": "target_cloud",
+      "type": "cloud",
+      "label": "Salesforce Revenue Cloud",
+      "sublabel": "PCM, RLM Pricing & DRO",
+      "pos": [1055, 330],
+      "size": [175, 62],
+      "emphasis": true
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Canonical Deterministic Core Hub (Zero Vendor Lock-In)",
+      "wraps": ["canonical_ir", "equivalence", "workforce", "registry"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "extract-estates",
+      "from": "operators",
+      "to": "connectors",
+      "label": "Metadata",
+      "fromSide": "right",
+      "toSide": "left",
+      "variant": "emphasis"
+    },
+    {
+      "id": "scan-dependencies",
+      "from": "connectors",
+      "to": "discovery",
+      "label": "Snapshot",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "map-canonical",
+      "from": "discovery",
+      "to": "canonical_ir",
+      "label": "EstateGraph",
+      "fromSide": "right",
+      "toSide": "left",
+      "variant": "emphasis"
+    },
+    {
+      "id": "propose-redesign",
+      "from": "canonical_ir",
+      "to": "workforce",
+      "label": "Edge rules",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "variant": "dashed"
+    },
+    {
+      "id": "gate-approvals",
+      "from": "workforce",
+      "to": "registry",
+      "label": "Gate",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "enforce-signoff",
+      "from": "registry",
+      "to": "equivalence",
+      "label": "Approved",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "variant": "security"
+    },
+    {
+      "id": "verify-parity",
+      "from": "canonical_ir",
+      "to": "equivalence",
+      "label": "Simulate",
+      "fromSide": "right",
+      "toSide": "left",
+      "variant": "security"
+    },
+    {
+      "id": "human-signoff",
+      "from": "control_surfaces",
+      "to": "registry",
+      "label": "Approve",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "variant": "security"
+    },
+    {
+      "id": "emit-dro-tmf",
+      "from": "canonical_ir",
+      "to": "dro_bridge",
+      "label": "TMF & DRO",
+      "fromSide": "top",
+      "toSide": "left"
+    },
+    {
+      "id": "emit-rlm-bundle",
+      "from": "equivalence",
+      "to": "metadata_pkg",
+      "label": "Matched",
+      "fromSide": "right",
+      "toSide": "left",
+      "variant": "emphasis"
+    },
+    {
+      "id": "deploy-target",
+      "from": "metadata_pkg",
+      "to": "target_cloud",
+      "label": "Deploy",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "variant": "emphasis"
+    },
+    {
+      "id": "bridge-hybrid",
+      "from": "dro_bridge",
+      "to": "target_cloud",
+      "label": "OpenAPI",
+      "fromSide": "right",
+      "toSide": "right"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "7 Telecom Migration Paths",
+      "items": [
+        "Salesforce CPQ & Billing to Core Revenue Cloud (RLM + DRO)",
+        "Vlocity SFI CME to Core RLM or Standard OmniStudio Runtime",
+        "CSV Rate Cards, Multi-Org M&A Consolidation, Legacy BSS TMF Bridge & NaaS/CAMARA"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Financial & Engineering Assurance",
+      "items": [
+        "Deterministic AST/metadata parsing precedes AI proposals",
+        "Decimal-exact MRC, NRC, and TCV equivalence parity before deployment",
+        "Fernet-encrypted credentials, PII redaction, and tenant-scoped audit logs"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Open Delivery Model",
+      "items": [
+        "GitOps & CI via 20 rise CLI commands and thin 15-tool rise-mcp server",
+        "5 open Telecom & TM Forum Agent Skills (no proprietary lock-in)",
+        "Control Tower UI for dependency topology, cutover approvals, and ROI sign-off"
+      ]
+    }
+  ]
+}

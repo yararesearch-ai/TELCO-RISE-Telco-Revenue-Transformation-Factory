@@ -23,6 +23,7 @@ Legend: `[x]` Done | `[~]` In Progress / Planned Next | `[ ]` Backlog
 - [x] **F-103:** Hybrid Bridge coexistence checks & `AssetStatePeriod` MACD (`Spec 009`)
 - [x] **F-104:** Asset, contract & billing reconciliation engine (`Spec 010`)
 
-## P2 - Revenue Innovation
+## P2 - Revenue Innovation & Multi-Path Expansion
 - [x] **F-201:** Private 5G, SD-WAN/SASE & IoT monetisation migration packs (`migration-packs/` - `Spec 011`)
 - [x] **F-202:** Digital Migration Twin (`Spec 012`) & product Agent Skills (`skills/`)
+- [x] **F-203:** All 7 Telco Migration Paths (`Specs 018-023`), tenant security (`Spec 024`), zero-scroll `About` view (`Spec 025`), and Lean 3-Screen `/hallmark redesign` Control Tower (`Spec 026`)

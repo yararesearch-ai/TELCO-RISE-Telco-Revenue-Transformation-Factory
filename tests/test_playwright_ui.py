@@ -34,6 +34,7 @@ def test_playwright_control_tower_end_to_end(
         pytest.skip("SvelteKit production build not present.")
 
     monkeypatch.setenv("RISE_REGISTRY_DB", str(tmp_path / "pw_e2e.db"))
+    monkeypatch.setenv("RISE_CONNECTIONS_FILE", str(tmp_path / "pw_conns.json"))
     port = _free_port()
 
     config = uvicorn.Config(
@@ -65,35 +66,44 @@ def test_playwright_control_tower_end_to_end(
             errors: list[str] = []
             page.on("pageerror", lambda err: errors.append(str(err)))
 
+            page.set_viewport_size({"width": 1280, "height": 800})
             page.goto(f"http://127.0.0.1:{port}/", wait_until="networkidle")
-            page.get_by_text("TELCO RISE - Transformation Control Tower").wait_for()
-            page.get_by_text("EUR 1010000.00").wait_for()
+            page.get_by_role("heading", name="TELCO RISE").wait_for()
+            page.get_by_text("Topology & Mapping Workbench").wait_for()
 
-            # Sync Registry and approve EuroConnectQCP in UI
-            page.get_by_role("button", name="3. Control Plane & Approvals").click()
+            # Check interactive SFI & Rate Card Ingestion tab
+            page.get_by_role("tab", name="SFI & Rate Ingest").click()
+            page.get_by_role("button", name="Assess SFI Core").click()
+            page.get_by_text("Active OmniStudio items to migrate:").wait_for()
+
+            # Cutover Gate: Sync Registry, approve EuroConnectQCP, verify live equivalence match
+            page.get_by_role("button", name="2. Cutover Gate").click()
             page.get_by_role("button", name="Sync Registry from Estate").click()
             qcp_row = page.locator("tr", has_text="EuroConnectQCP")
             qcp_row.wait_for()
             qcp_row.get_by_role("button", name="Approve").click()
 
-            # Verify Revenue Equivalence reflects live approval -> matched
-            page.get_by_role("button", name="4. Revenue Equivalence").click()
             scen1_row = page.locator("tr", has_text="EC-SCEN-001")
             scen1_row.get_by_text("matched").wait_for()
             page.get_by_text("33-Scenario Telecom Library").wait_for()
+            page.get_by_text("/33 scenarios verified").wait_for()
 
-            # Verify Agent Workforce tab renders 11-agent LangGraph pipeline & Live Traces
-            page.get_by_role("button", name="10. Agent Workforce").click()
+            # Cutover Gate -> DRO & Agents + Org Connections
+            page.get_by_role("tab", name="DRO & Agents").click()
             page.get_by_text("11-Agent LangGraph Workforce").wait_for()
-            page.get_by_text("Live Execution Traces & Audit Events").wait_for()
+            page.get_by_role("region", name="Live Execution Traces").wait_for()
 
-            # Verify Executive workspace mode switches navigation focus cleanly
-            page.get_by_role("button", name="Executive").click()
-            page.get_by_role("button", name="1. Business Value & ROI").wait_for()
-            page.get_by_role("button", name="About TELCO RISE").wait_for()
-            page.get_by_role("button", name="All").click()
+            page.get_by_role("tab", name="Org Connections").click()
+            page.get_by_placeholder("Never echoed in API/UI responses").fill("tok_secret_pw")
+            page.get_by_role("button", name="Store Connection").click()
+            page.locator("td", has_text="Encrypted").wait_for()
 
-            # Verify bottom About TELCO RISE screen fits 1280x720 desktop with zero scroll
+            # Executive Case: ROI & Digital Twin
+            page.get_by_role("button", name="3. Executive Case").click()
+            page.get_by_text("EUR 1010000.00").wait_for()
+            page.get_by_text("Digital Migration Twin:").wait_for()
+
+            # Bottom About TELCO RISE screen fits 1280x720 desktop with zero scroll
             page.set_viewport_size({"width": 1280, "height": 720})
             page.get_by_role("button", name="About TELCO RISE").click()
             page.get_by_text(

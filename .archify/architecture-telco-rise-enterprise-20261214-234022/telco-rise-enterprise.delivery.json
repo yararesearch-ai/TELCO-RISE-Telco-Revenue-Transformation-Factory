@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "e015869c-ad4d-4c4d-b9d9-e451d146bfbe",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/adityapadwal/opt/repos/yararesearch/TELCO-RISE-Telco-Revenue-Transformation-Factory/.archify/architecture-telco-rise-enterprise-20261214-234022/candidate.json",
+  "output": "/Users/adityapadwal/opt/repos/yararesearch/TELCO-RISE-Telco-Revenue-Transformation-Factory/.archify/architecture-telco-rise-enterprise-20261214-234022/telco-rise-enterprise.html",
+  "specification": {
+    "sha256": "0283c477e2db27a4ab34b59c07748e524ab23b14d841e172c31dc1b006106af8",
+    "bytes": 9182
+  },
+  "artifact": {
+    "sha256": "55ae90ff8ac3c54cce7ff2220d70a49d1e0b0659f207566187718b2dd27a9a30",
+    "bytes": 967096
+  }
+}

@@ -28,10 +28,10 @@
 	};
 
 	const DISP_BORDER: Record<string, string> = {
-		migrate_minimal: '#22c55e',
-		redesign_for_rc: '#f59e0b',
-		retire_or_consolidate: '#ef4444',
-		coexist_temporarily: '#a855f7'
+		migrate_minimal: 'var(--status-ok)',
+		redesign_for_rc: 'var(--status-warn)',
+		retire_or_consolidate: 'var(--status-danger)',
+		coexist_temporarily: 'var(--status-coexist)'
 	};
 
 	const nodesStore = writable<Node[]>([]);
@@ -45,7 +45,7 @@
 		const nextNodes: Node[] = [];
 		cols.forEach((col, cIdx) => {
 			col.forEach((n, rIdx) => {
-				const border = DISP_BORDER[n.disposition] ?? '#38bdf8';
+				const border = DISP_BORDER[n.disposition] ?? 'var(--status-info)';
 				nextNodes.push({
 					id: n.id,
 					position: { x: cIdx * 310 + 24, y: rIdx * 92 + 24 },
