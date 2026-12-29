@@ -1,0 +1,11 @@
+TELCO RISE - Telco Revenue Transformation Factory
+Copyright 2026 yararesearch-ai
+
+This product includes software and design patterns developed by yararesearch-ai.
+
+Upstream References & Trademarks:
+- Reference metadata pin (`upstream/foundations-pin.json`) cites
+  SalesforceLabs/revenue-cloud-foundations (Apache-2.0).
+- TELCO RISE is an independent open-source project and is not affiliated with,
+  endorsed by, or sponsored by Salesforce, Vlocity, or TM Forum. All product
+  names, trademarks, and APIs mentioned belong to their respective owners.

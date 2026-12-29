@@ -95,9 +95,11 @@ customer-data/
 org-snapshots/
 
 # ------------------------------------------------------------------------------
-# Temporary & Agent Runtime Artifacts
+# Temporary, Private Docs & Agent Runtime Artifacts
 # ------------------------------------------------------------------------------
 .agent-runtime/
+.archify/
+docs/local/
 tmp/
 temp/
 .tmp/
@@ -134,3 +136,6 @@ Desktop.ini
 *.bak
 *.orig
 .claude/settings.local.json
+
+# Misc
+docs/local/

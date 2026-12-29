@@ -6,7 +6,8 @@ build-backend = "setuptools.build_meta"
 name = "telco-rise"
 version = "0.1.0"
 description = "TELCO RISE - AI-led Salesforce CPQ to Revenue Cloud transformation factory"
-readme = "docs/TELCO_RISE_Revenue_Cloud_Transformation_Blueprint.md"
+readme = "README.md"
+license = { text = "Apache-2.0" }
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.133",
